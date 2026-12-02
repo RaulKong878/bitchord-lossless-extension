@@ -13,6 +13,7 @@ export interface Config {
   gdStudioBaseUrl?: string;
   gdStudioSource?: string;
   soundCloudClientId?: string;
+  upstreamAddonUrls: string[];
   tidalBaseUrls: string[];
   sourcesListUrl?: string;
   lastBabeBaseUrl?: string;
@@ -59,6 +60,10 @@ export function loadConfig(
       "QOBUZ_API_BASE_URL must be an HTTPS URL when QOBUZ_PROVIDER=http",
     );
   }
+  const upstreamAddonUrls = (env.UPSTREAM_ADDON_URL ?? "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/manifest\.json$/i, "").replace(/\/+$/, ""))
+    .filter((s) => /^https:\/\//i.test(s));
   const tidalBaseUrls = (env.TIDAL_HIFI_BASE_URL ?? env.HIFI_API_BASE_URL ?? "")
     .split(",")
     .map((s) => s.trim().replace(/\/+$/, ""))
@@ -85,6 +90,7 @@ export function loadConfig(
       env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
     gdStudioSource: (env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
     soundCloudClientId: env.SOUNDCLOUD_CLIENT_ID?.trim() || undefined,
+    upstreamAddonUrls,
     tidalBaseUrls,
     sourcesListUrl:
       env.LOSSLESS_SOURCES_URL ??

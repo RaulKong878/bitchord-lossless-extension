@@ -202,15 +202,33 @@ export class GdStudioProvider {
         if (isFlac) {
             let probed = this.flacMetaCache.get(trackId);
             if (!probed && this.probeFlac) {
-                probed = await probeFlacHeader(url, 250, this.fetchFn);
+                probed = await probeFlacHeader(url, 600, this.fetchFn);
                 if (probed)
                     this.flacMetaCache.set(trackId, probed);
             }
-            const bitDepth = probed?.bitDepth ?? (reportedBr > 1411 ? 24 : 16);
-            const sampleRate = probed?.sampleRate ??
-                (reportedBr >= 2400 ? 96000 : reportedBr > 1411 ? 48000 : 44100);
-            const hiRes = bitDepth > 16 || sampleRate > 48000 || reportedBr > 1411;
-            const khz = formatKhz(sampleRate);
+            if (probed) {
+                // True Hi-Res Lossless requires > 48 kHz (88.2 / 96 / 176.4 / 192 kHz) and >= 24-bit.
+                // 16-bit/44.1kHz, 16-bit/48kHz, and 24-bit/44.1-48kHz are Lossless (never falsely tagged Hi-Res).
+                const isTrueHiRes = probed.bitDepth >= 24 && probed.sampleRate > 48000;
+                const khz = formatKhz(probed.sampleRate);
+                return {
+                    url,
+                    format: "flac",
+                    codec: "flac",
+                    container: "flac",
+                    manifest: "none",
+                    encrypted: false,
+                    audioMode: "STEREO",
+                    quality: isTrueHiRes
+                        ? `Hi-Res FLAC (${probed.bitDepth}-bit / ${khz} kHz)`
+                        : `Lossless FLAC (${probed.bitDepth}-bit / ${khz} kHz)`,
+                    sampleRate: probed.sampleRate,
+                    bitDepth: probed.bitDepth,
+                    bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
+                };
+            }
+            // Header probe did not complete in time: do NOT guess 24-bit or Hi-Res;
+            // let BitChord's native FLAC decoder read the real bit depth & sample rate.
             return {
                 url,
                 format: "flac",
@@ -219,11 +237,7 @@ export class GdStudioProvider {
                 manifest: "none",
                 encrypted: false,
                 audioMode: "STEREO",
-                quality: hiRes
-                    ? `Hi-Res FLAC (${bitDepth}-bit / ${khz} kHz)`
-                    : `Lossless FLAC (${bitDepth}-bit / ${khz} kHz)`,
-                sampleRate,
-                bitDepth,
+                quality: "Lossless FLAC",
                 bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
             };
         }
@@ -353,12 +367,6 @@ function bitrateLadder(quality) {
             return ["64", "128"];
     }
 }
-function isLosslessTier(quality) {
-    return (quality === "MAX" ||
-        quality === "ATMOS" ||
-        quality === "HIRES" ||
-        quality === "LOSSLESS");
-}
 function formatKhz(sampleRate) {
     const khz = sampleRate / 1000;
     return Number.isInteger(khz) ? String(khz) : khz.toFixed(1);
@@ -377,7 +385,7 @@ function normalizeHttpsUrl(raw) {
         return null;
     }
 }
-function toTrack(raw, source, quality) {
+function toTrack(raw, source, _quality) {
     const id = raw.url_id ?? raw.id;
     const title = raw.name ?? raw.title;
     if ((typeof id !== "number" && typeof id !== "string") ||
@@ -398,7 +406,8 @@ function toTrack(raw, source, quality) {
     const picId = typeof raw.pic_id === "string" || typeof raw.pic_id === "number"
         ? String(raw.pic_id).trim()
         : "";
-    const lossless = isLosslessTier(quality);
+    // Do NOT fabricate HI_RES_LOSSLESS or FLAC on search rows — real format,
+    // bit depth, and sample rate are reported honestly from the actual audio file on /stream.
     return {
         upstreamId: String(id),
         title: title.trim(),
@@ -407,8 +416,6 @@ function toTrack(raw, source, quality) {
         artworkURL: picId
             ? `art://${source}/${encodeURIComponent(picId)}`
             : undefined,
-        format: lossless ? "flac" : "mp3",
-        audioQuality: lossless ? "HI_RES_LOSSLESS" : quality,
     };
 }
 function isRecord(value) {

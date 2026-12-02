@@ -13,6 +13,7 @@ const baseConfig: Config = {
   cacheTtlMs: 60000,
   idSecret: "test-secret",
   provider: "gdstudio",
+  upstreamAddonUrls: [],
   tidalBaseUrls: [],
   gdStudioBaseUrl: "https://music-api.gdstudio.xyz",
   gdStudioSource: "netease",
@@ -80,8 +81,8 @@ test("GdStudioProvider searches and serves FLAC (LOSSLESS), MP3 320 (HIGH), and 
   assert.ok(flac);
   assert.equal(flac.url, "https://m7.music.126.net/track.flac");
   assert.equal(flac.format, "flac");
-  assert.equal(flac.bitDepth, 16);
-  assert.equal(flac.sampleRate, 44100);
+  assert.equal(flac.quality, "Lossless FLAC");
+  assert.equal(flac.bitDepth, undefined);
 
   const mp3High = await provider.getStream("26349642", "HIGH", "auto");
   assert.ok(mp3High);

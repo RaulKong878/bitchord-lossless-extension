@@ -13,6 +13,8 @@ function envCacheKey(env: WorkerEnv): string {
     env.GDSTUDIO_SOURCE,
     env.TIDAL_HIFI_BASE_URL,
     env.HIFI_API_BASE_URL,
+    env.UPSTREAM_ADDON_URL,
+    env.SOUNDCLOUD_CLIENT_ID,
     env.LOSSLESS_SOURCES_URL,
     env.QOBUZ_UPSTREAM_BASE_URL,
     env.MONOCHROME_BASE_URL,

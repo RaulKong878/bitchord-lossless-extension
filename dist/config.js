@@ -21,6 +21,10 @@ export function loadConfig(env = typeof process !== "undefined" && process.env ?
         (!apiBaseUrl || !/^https:\/\//i.test(apiBaseUrl))) {
         throw new Error("QOBUZ_API_BASE_URL must be an HTTPS URL when QOBUZ_PROVIDER=http");
     }
+    const upstreamAddonUrls = (env.UPSTREAM_ADDON_URL ?? "")
+        .split(",")
+        .map((s) => s.trim().replace(/\/manifest\.json$/i, "").replace(/\/+$/, ""))
+        .filter((s) => /^https:\/\//i.test(s));
     const tidalBaseUrls = (env.TIDAL_HIFI_BASE_URL ?? env.HIFI_API_BASE_URL ?? "")
         .split(",")
         .map((s) => s.trim().replace(/\/+$/, ""))
@@ -42,6 +46,7 @@ export function loadConfig(env = typeof process !== "undefined" && process.env ?
         gdStudioBaseUrl: env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
         gdStudioSource: (env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
         soundCloudClientId: env.SOUNDCLOUD_CLIENT_ID?.trim() || undefined,
+        upstreamAddonUrls,
         tidalBaseUrls,
         sourcesListUrl: env.LOSSLESS_SOURCES_URL ??
             "https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json",

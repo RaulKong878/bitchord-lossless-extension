@@ -14,6 +14,7 @@ const baseConfig: Config = {
   cacheTtlMs: 60000,
   idSecret: "test-secret",
   provider: "tidal",
+  upstreamAddonUrls: [],
   tidalBaseUrls: ["https://tidal-mock.example"],
   sourcesListUrl: "",
   gdStudioBaseUrl: "https://music-api.gdstudio.xyz",
@@ -110,19 +111,21 @@ test("TidalHifiProvider decodes BTS 24-bit Hi-Res FLAC and DASH Hi-Res manifests
   assert.equal(dashStore.get(token), dashXml);
 });
 
-test("GdStudioProvider detects 24-bit Hi-Res FLAC when bitrate > 1411 kbps", async () => {
-  const fetchMock: typeof fetch = async () =>
-    jsonResponse({
+test("GdStudioProvider does NOT fabricate Hi-Res when FLAC header probe is unavailable", async () => {
+  const fetchMock: typeof fetch = async (input) => {
+    if (String(input).endsWith(".flac")) return new Response("", { status: 404 });
+    return jsonResponse({
       url: "https://m801.music.126.net/hires.flac",
       br: 1580,
       size: 111233799,
     });
+  };
   const provider = new GdStudioProvider(baseConfig, { fetchFn: fetchMock });
   const stream = await provider.getStream("21335863", "LOSSLESS", "auto");
   assert.ok(stream);
   assert.equal(stream.format, "flac");
-  assert.equal(stream.bitDepth, 24);
-  assert.equal(stream.quality, "Hi-Res FLAC (24-bit / 48 kHz)");
+  assert.equal(stream.bitDepth, undefined);
+  assert.equal(stream.quality, "Lossless FLAC");
 });
 
 test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route manifest", async () => {
@@ -140,7 +143,7 @@ test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route mani
   const manifest = (await manifestRes.json()) as Record<string, unknown>;
   assert.equal(manifest.checkValidLossless, 0);
   assert.equal(manifest.allowDownloads, 1);
-  assert.equal(manifest.version, "1.4.0");
+  assert.equal(manifest.version, "1.5.0");
 
   const tidalManifest = await worker.fetch(
     new Request("https://addon.workers.dev/t/manifest.json"),

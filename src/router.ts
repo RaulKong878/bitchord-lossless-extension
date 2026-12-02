@@ -28,12 +28,17 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 
 const manifests = {
   root: {
     id: "com.echomusic.lossless",
     name: "BitChord Hi-Res Max & SoundCloud",
+    version: VERSION,
+  },
+  upstream: {
+    id: "com.EchoMusic.qobuz.upstream",
+    name: "Custom Upstream Addon",
     version: VERSION,
   },
   soundcloud: {
@@ -437,6 +442,11 @@ export function createApp(
   }
 
   registerAddon("", createProvider(config, dashStore), manifests.root);
+  registerAddon(
+    "/u",
+    createSourceProvider(config, "upstream", dashStore),
+    manifests.upstream,
+  );
   registerAddon(
     "/sc",
     createSourceProvider(config, "soundcloud", dashStore),

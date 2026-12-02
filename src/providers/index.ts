@@ -12,6 +12,7 @@ import { InstableProvider } from "./instable.js";
 import { GdStudioProvider } from "./gdstudio.js";
 import { TidalHifiProvider } from "./tidal.js";
 import { SoundCloudProvider } from "./soundcloud.js";
+import { UpstreamAddonProvider } from "./upstream-addon.js";
 import { BlendedProvider } from "./blended.js";
 
 export type IsolatedSource =
@@ -23,7 +24,8 @@ export type IsolatedSource =
   | "instable"
   | "gdstudio"
   | "tidal"
-  | "soundcloud";
+  | "soundcloud"
+  | "upstream";
 
 export function createProvider(
   config: Config,
@@ -35,7 +37,12 @@ export function createProvider(
   if (config.provider === "soundcloud") return new SoundCloudProvider(config);
   if (config.provider === "qobuzdl") return new QobuzDlProvider(config);
   if (config.provider === "multi") {
+    const upstream =
+      config.upstreamAddonUrls.length > 0
+        ? new UpstreamAddonProvider(config)
+        : undefined;
     return new BlendedProvider({
+      upstream,
       tidal: new TidalHifiProvider(config, { dashStore }),
       studio: new GdStudioProvider(config),
       soundcloud: new SoundCloudProvider(config),
@@ -54,6 +61,7 @@ export function createSourceProvider(
   source: IsolatedSource,
   dashStore?: TtlCache<string>,
 ): QobuzProvider {
+  if (source === "upstream") return new UpstreamAddonProvider(config);
   if (source === "tidal")
     return new TidalHifiProvider(config, { dashStore });
   if (source === "gdstudio") return new GdStudioProvider(config);

@@ -11,7 +11,7 @@
 ## What You Get (1:1 Out of the Box)
 
 - **Always Highest Quality First (`default: "max"`):** Automatically selects the highest resolution available on every track — from **24-bit / 192 kHz Hi-Res FLAC** down through **96 kHz / 48 kHz / 44.1 kHz**, **16-bit Lossless FLAC**, **320 kbps**, **192 kbps**, **128 kbps**, and **64–96 kbps**.
-- **Real Hardware FLAC Verification (`STREAMINFO` probe):** Reads the first 42 bytes (`Range: bytes=0-41`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`Hz`) to BitChord.
+- **Honest Original Format Reporting (No Fake Badges):** Never stamps fake `"Hi-Res Lossless"` or `"Dolby Atmos"` onto tracks that aren't. Reads the real first 42 bytes (`Range: bytes=0-41`, `fLaC STREAMINFO`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`44.1` / `48` / `96` / `192 kHz`), reserving `"Hi-Res FLAC"` strictly for true `≥24-bit / >48 kHz` masters and preserving real Dolby Atmos metadata only when genuinely present.
 - **Instant BitChord Android Auto-Upgrade & Max-Res Offline Downloads:**
   - Hydrates **exact track durations** so BitChord Android's strict `±2s` length check (`strictLength`) auto-upgrades songs automatically when you press Play.
   - Explicitly sets `"checkValidLossless": 0` (works on **any device** — USB/wired DACs, phone speakers, and standard SBC/AAC/aptX Bluetooth headphones).
@@ -88,6 +88,7 @@ QOBUZ_ID_SECRET=                   # generate with: openssl rand -hex 32
 
 # Optional (defaults shown)
 QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | soundcloud | qobuzdl | http | stub
+UPSTREAM_ADDON_URL=                # optional private BitChord-compatible addon URL(s) to chain first
 GDSTUDIO_BASE_URL=https://music-api.gdstudio.xyz
 GDSTUDIO_SOURCE=netease
 SOUNDCLOUD_CLIENT_ID=              # optional; auto-discovered and cached 24h if omitted

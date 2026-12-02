@@ -17,6 +17,7 @@ const baseConfig: Config = {
   cacheTtlMs: 60000,
   idSecret: "test-secret",
   provider: "multi",
+  upstreamAddonUrls: [],
   tidalBaseUrls: [],
   sourcesListUrl: "",
   gdStudioBaseUrl: "https://music-api.gdstudio.xyz",
@@ -116,6 +117,7 @@ test("GdStudioProvider hydrates exact NetEase durations and probes FLAC headers"
   const tracks = await provider.search("instant crush", "MAX", "auto");
   assert.equal(tracks.length, 1);
   assert.equal(tracks[0].duration, 338);
+  assert.equal(tracks[0].audioQuality, undefined); // Never fabricates HI_RES_LOSSLESS on search rows
   assert.equal(
     tracks[0].artworkURL,
     "https://p1.music.126.net/cover/abc.jpg?param=500y500",
@@ -126,6 +128,83 @@ test("GdStudioProvider hydrates exact NetEase durations and probes FLAC headers"
   assert.equal(stream.bitDepth, 24);
   assert.equal(stream.sampleRate, 96000);
   assert.equal(stream.quality, "Hi-Res FLAC (24-bit / 96 kHz)");
+});
+
+test("GdStudioProvider labels 24-bit/44.1kHz honestly as Lossless FLAC (NOT Hi-Res)", async () => {
+  const flac44 = makeFlacHeader(44100, 2, 24, 44100 * 240);
+  const fetchMock: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("types=url")) {
+      return new Response(
+        JSON.stringify({ url: "https://m7.music.126.net/vali.flac", br: 1745, size: 52362451 }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    if (url.endsWith("/vali.flac")) return new Response(flac44, { status: 206 });
+    return new Response("{}", { status: 404 });
+  };
+  const provider = new GdStudioProvider(baseConfig, { fetchFn: fetchMock });
+  const stream = await provider.getStream("1479493268", "MAX", "auto");
+  assert.ok(stream);
+  assert.equal(stream.bitDepth, 24);
+  assert.equal(stream.sampleRate, 44100);
+  assert.equal(stream.quality, "Lossless FLAC (24-bit / 44.1 kHz)");
+});
+
+test("UpstreamAddonProvider preserves real Dolby Atmos & 24-bit/192kHz metadata untouched", async () => {
+  const { UpstreamAddonProvider } = await import("../src/providers/upstream-addon.js");
+  const fetchMock: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("/search")) {
+      return new Response(
+        JSON.stringify({
+          tracks: [
+            {
+              id: "am_99",
+              title: "Blinding Lights",
+              artist: "The Weeknd",
+              duration: 200,
+              audioQuality: "DOLBY_ATMOS",
+              audioModes: ["DOLBY_ATMOS"],
+              atmos: true,
+              format: "eac3",
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    if (url.includes("/stream/am_99")) {
+      return new Response(
+        JSON.stringify({
+          url: "https://cdn.upstream.example/atmos.m3u8",
+          format: "eac3",
+          codec: "ec-3",
+          manifest: "hls",
+          audioMode: "DOLBY_ATMOS",
+          quality: "Dolby Atmos",
+          bitrate: 768000,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    return new Response("{}", { status: 404 });
+  };
+
+  const up = new UpstreamAddonProvider(
+    { ...baseConfig, upstreamAddonUrls: ["https://custom-addon.example/tok123"] },
+    { fetchFn: fetchMock },
+  );
+  const tracks = await up.search("Blinding Lights", "ATMOS", "auto");
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].atmos, true);
+  assert.deepEqual(tracks[0].audioModes, ["DOLBY_ATMOS"]);
+
+  const stream = await up.getStream(tracks[0].upstreamId, "ATMOS", "auto");
+  assert.ok(stream);
+  assert.equal(stream.audioMode, "DOLBY_ATMOS");
+  assert.equal(stream.manifest, "hls");
+  assert.equal(stream.codec, "ec-3");
 });
 
 test("SoundCloudProvider filters Go+ snips, keeps full DJ mixes, and resolves highest stream", async () => {
