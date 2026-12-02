@@ -1,66 +1,98 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Echo Music · Lossless Extension" width="100%">
+  <img src="assets/banner.png" alt="BitChord Hi-Res Max & SoundCloud Extension" width="100%">
 </p>
 
 <p align="center">
-  A self-hosted lossless & universal audio addon for <strong>BitChord</strong> and <strong>Echo Music</strong>, configured to work on <strong>all devices</strong> (including Bluetooth SBC/AAC and phone speakers without native lossless output).
+  A <strong>100% self-hosted, 100% free cloud</strong> audio addon for <strong>BitChord</strong> and <strong>Echo Music</strong> — delivering <strong>Full Hi-Res Max (up to 24-bit / 192 kHz FLAC)</strong>, <strong>16-bit Lossless CD FLAC</strong>, <strong>Dolby Atmos</strong>, <strong>MP3 320 / 192 / 128 / 64 kbps</strong>, and <strong>full SoundCloud mixes &amp; exclusive tracks</strong> on <strong>every device</strong> (no PC required, works 24/7 on Vercel Edge or Cloudflare Workers).
 </p>
 
-## Overview
+---
 
-BitChord Lossless Extension resolves audio streams across multiple upstream providers in parallel, serving whichever responds first. Compared to standard lossless-only setups, this fork explicitly sets:
+## What You Get (1:1 Out of the Box)
 
-- `"checkValidLossless": 0` — allows playback in **BitChord** on **any device/output** (including devices without lossless output support such as phone speakers or standard SBC/AAC Bluetooth headphones).
-- `"allowDownloads": 1` — enables offline downloads directly in BitChord.
-- Quality tiers `lossless` (FLAC), `high` (MP3 320 kbps), and `low` (MP3) selectable right inside BitChord's addon settings.
+- **Always Highest Quality First (`default: "max"`):** Automatically selects the highest resolution available on every track — from **24-bit / 192 kHz Hi-Res FLAC** down through **96 kHz / 48 kHz / 44.1 kHz**, **16-bit Lossless FLAC**, **320 kbps**, **192 kbps**, **128 kbps**, and **64–96 kbps**.
+- **Real Hardware FLAC Verification (`STREAMINFO` probe):** Reads the first 42 bytes (`Range: bytes=0-41`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`Hz`) to BitChord.
+- **Instant BitChord Android Auto-Upgrade & Max-Res Offline Downloads:**
+  - Hydrates **exact track durations** so BitChord Android's strict `±2s` length check (`strictLength`) auto-upgrades songs automatically when you press Play.
+  - Explicitly sets `"checkValidLossless": 0` (works on **any device** — USB/wired DACs, phone speakers, and standard SBC/AAC/aptX Bluetooth headphones).
+  - Explicitly sets `"allowDownloads": 1` (downloads offline at maximum track quality).
+- **Dolby Atmos & Tidal Hi-Res Ready:** Declares native `atmos` (`auto` / `on` / `off`) support and integrates **Tidal `hifi-api`** (BTS + DASH 24-bit/192 kHz + Dolby Atmos `ec-3`/`ac-4` on `/` and `/t`) with zero cold-start delay.
+- **Full SoundCloud Integration (`/` and `/sc`):** Search, stream, and download full **SoundCloud DJ mixes, remixes, bootlegs, and exclusive tracks** not available on YouTube Music or Spotify (automatically filters out 30-second Go+ previews).
+- **Edge-Cached Low Latency:** Runs directly on **Vercel Edge Runtime** (or **Cloudflare Workers**) with Edge CDN caching (`Vercel-CDN-Cache-Control`), parallel top-1 stream pre-warming, and **zero processes on your PC**.
 
-> **Note:** Based on [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension). This addon relies on third-party upstream providers whose availability may vary over time.
+---
 
-## Quick Setup
+## Quick Setup (Deploy Your Own Private Instance in 30 Seconds)
 
-### 1. Deploy to Cloudflare Workers *(Recommended — 24-bit Hi-Res FLAC + Tidal + MP3 320/128)*
+Every user deploys **their own private copy** to their own free Vercel (or Cloudflare) account — 1:1 identical, with your own private URL.
+
+### Option A: Deploy to Vercel Edge *(Recommended — 1 Click, Free Hobby Plan)*
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/RaulKong878/bitchord-lossless-extension&project-name=bitchord-lossless-extension&repository-name=bitchord-lossless-extension&env=QOBUZ_ID_SECRET&envDescription=Random%2032-byte%20secret%20used%20to%20sign%20track%20IDs.%20Generate%20with%20openssl%20rand%20-hex%2032&envLink=https://github.com/RaulKong878/bitchord-lossless-extension%23configuration)
+
+1. Click **Deploy with Vercel** above and sign in with GitHub.
+2. When prompted for **`QOBUZ_ID_SECRET`**, paste any random 32+ character string (e.g. generated with `openssl rand -hex 32`).
+3. Click **Deploy** — Vercel builds and deploys your **Edge Function** automatically in ~15 seconds.
+4. Copy **your** production URL from the Vercel dashboard (e.g. `https://your-project-name.vercel.app`). Do **not** append `/manifest.json`, `/search`, or `/stream`.
+
+### Option B: Deploy to Cloudflare Workers *(Free Tier — 100k req/day)*
 
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/RaulKong878/bitchord-lossless-extension)
 
-Cloudflare Workers (free tier, 100k req/day) works directly with `music-api.gdstudio.xyz` (24-bit Hi-Res FLAC + 16-bit FLAC + MP3 320/128) and auto-discovers live Tidal `hifi-api` instances from `sources.json` (plus optional `TIDAL_HIFI_BASE_URL`).
+Optionally set `QOBUZ_ID_SECRET` in your Worker's environment variables, then copy your `https://bitchord-lossless-extension.<your-subdomain>.workers.dev` URL.
 
-Or deploy to Vercel (use custom `GDSTUDIO_BASE_URL` / `TIDAL_HIFI_BASE_URL` if a public upstream blocks AWS IPs):
+---
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/RaulKong878/bitchord-lossless-extension&project-name=bitchord-lossless-extension&repository-name=bitchord-lossless-extension&env=QOBUZ_ID_SECRET&envDescription=A%20long%20random%20secret%20used%20to%20sign%20track%20IDs.%20Generate%20one%20with%20openssl%20rand%20-hex%2032&envLink=https://github.com/RaulKong878/bitchord-lossless-extension%23configuration)
+## Connect to BitChord (Android & Desktop)
 
-Configure the required environment variable during deployment:
+1. Open **BitChord** → **Settings → Sources → Add an Addon**.
+2. Add your **Main Source (Hi-Res Max + Lossless + Atmos + SoundCloud)**:
+   - **Name**: `BitChord Hi-Res Max`
+   - **Server URL**: `https://your-project-name.vercel.app`
+3. *(Optional)* Add a **Dedicated Pure SoundCloud Source** (for browsing/searching strictly SoundCloud DJ mixes & underground tracks):
+   - **Name**: `SoundCloud Mixes`
+   - **Server URL**: `https://your-project-name.vercel.app/sc`
+4. **Recommended BitChord Settings (for instant mobile auto-upgrade & max downloads):**
+   - Move your addon **above YouTube Music** in **Settings → Sources**.
+   - In **Settings → Audio Quality**, set **Wi-Fi** and **Mobile Data** to **Lossless** (so BitChord queries lossless addons on both Wi-Fi and cellular).
+   - Enable **Direct Source Stream** if you want songs to start directly in Hi-Res FLAC from the first note.
+   - In **Settings → Downloads**, set download quality to **Lossless** to save tracks at maximum resolution.
+   - To find **SoundCloud-only mixes/remixes** not on YouTube Music or Spotify, open **BitChord → Search** and switch the top tab to **Addons**.
 
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `QOBUZ_ID_SECRET` | Yes | 32-byte secret used to sign track IDs. Generate via `openssl rand -hex 32`. |
+---
 
-All other provider settings include preconfigured defaults.
+## Quality Tiers (Ordered Highest → Lowest)
 
-### 2. Copy Deployment URL
+BitChord automatically picks the first option (`max`) by default, or you can pick any tier manually inside **Settings → Sources → Quality**:
 
-From your Vercel project dashboard, copy the production deployment URL (e.g. `https://bitchord-lossless-extension.vercel.app`). Do not append `/search` or `/stream` paths.
+| Value | Label | Behavior |
+| :---: | :--- | :--- |
+| `max` *(default)* | **Max Auto (Hi-Res 24-bit/192kHz → Lossless → Best)** | Always delivers the highest bit depth & sample rate available on the track |
+| `atmos` | **Dolby Atmos + Hi-Res Max (Auto Fallback)** | Prefers Dolby Atmos mix when available, then falls back through Hi-Res FLAC → Lossless → 320 |
+| `hires` | **Hi-Res Lossless (24-bit / up to 192 kHz FLAC)** | Targets 24-bit Hi-Res FLAC with automatic fallback |
+| `lossless` | **Lossless CD (16-bit / 44.1 kHz FLAC)** | Targets 16-bit CD-quality FLAC |
+| `high` | **High (320 kbps MP3 / AAC)** | Fast 320 kbps streaming (ideal for mobile data / Bluetooth) |
+| `medium` | **Medium (192 kbps MP3)** | Balanced bandwidth & quality |
+| `low` | **Low (128 kbps MP3)** | Low data usage |
+| `lowest` | **Minimum (64–96 kbps)** | Ultra-low data usage |
 
-### 3. Connect to BitChord / Echo Music
+An independent **`atmos`** setting (`auto` / `on` / `off`) is also exposed in `/manifest.json` per BitChord's addon specification.
 
-1. Open **BitChord** (or Echo Music).
-2. Go to **Settings → Sources → Add an Addon**.
-3. Set an addon name (e.g. `BitChord Lossless`) and paste your Vercel deployment URL into **Server URL**.
-4. Pick your preferred quality (`Lossless (FLAC)`, `High (MP3 320)`, or `Low (MP3)`), save, and enable the addon.
+---
 
-## Configuration
-
-Custom upstream URLs and provider modes can be customized using environment variables:
+## Configuration (Environment Variables)
 
 ```dotenv
 # Required
 QOBUZ_ID_SECRET=                   # generate with: openssl rand -hex 32
 
 # Optional (defaults shown)
-QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | qobuzdl | http | stub
-TIDAL_HIFI_BASE_URL=               # optional comma-separated Tidal hifi-api URL(s)
-LOSSLESS_SOURCES_URL=https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json
+QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | soundcloud | qobuzdl | http | stub
 GDSTUDIO_BASE_URL=https://music-api.gdstudio.xyz
 GDSTUDIO_SOURCE=netease
+SOUNDCLOUD_CLIENT_ID=              # optional; auto-discovered and cached 24h if omitted
+TIDAL_HIFI_BASE_URL=               # optional comma-separated Tidal hifi-api URL(s)
+LOSSLESS_SOURCES_URL=https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json
 QOBUZ_UPSTREAM_BASE_URL=https://qobuz-dll.foreyou.workers.dev
 LASTBABE_BASE_URL=https://lastbabe.velixir.run
 MONOCHROME_BASE_URL=https://tracks.monochrome.st
@@ -70,8 +102,6 @@ INSTABLE_BASE_URL=https://instable.arcod.xyz
 ```
 
 ### Provider Routing
-
-Providers can be queried collectively or routed individually using path prefixes:
 
 | Route Prefix | Provider | Target Quality |
 | :---: | :--- | :--- |
@@ -86,10 +116,13 @@ Providers can be queried collectively or routed individually using path prefixes
 | `/e` | Eljohnzc | Lossless |
 | `/f` | Instable | Lossless |
 
-Each route exposes standard addon endpoints:
+Each route exposes standard BitChord / Echo Music addon endpoints:
 - `GET /manifest.json`
-- `GET /search?q=<query>&quality=<quality>`
-- `GET /stream/:id`
+- `GET /search?q=<query>&title=<title>&artist=<artist>&quality=<quality>&atmos=<auto|on|off>`
+- `GET /stream/:id?quality=<quality>&atmos=<auto|on|off>`
+- `GET /health`
+
+---
 
 ## Local Development
 
@@ -99,12 +132,12 @@ Requires Node.js 20 or higher.
 # Install dependencies
 npm install
 
-# Start local dev server
-npm run dev
-
-# Run test suite and build
+# Run test suite (19 tests) and build
 npm test
 npm run build
+
+# Start local dev server
+npm run dev
 ```
 
 Example requests:
@@ -113,23 +146,29 @@ Example requests:
 # Addon manifest
 curl http://localhost:3000/manifest.json
 
-# Search
-curl "http://localhost:3000/search?q=kind+of+blue&quality=LOSSLESS"
+# Search Hi-Res + SoundCloud
+curl "http://localhost:3000/search?q=miles+davis+so+what&quality=max&atmos=auto"
+
+# Search SoundCloud DJ mixes directly
+curl "http://localhost:3000/sc/search?q=boiler+room+techno+mix&quality=max"
 
 # Stream metadata
-curl -i "http://localhost:3000/stream/<track_id>?quality=LOSSLESS"
+curl -i "http://localhost:3000/stream/<track_id>?quality=max&atmos=auto"
 ```
+
+---
 
 ## Legal & Disclaimer
 
-- **No Media Stored:** This server operates strictly as a real-time metadata resolver and stream redirector. No audio files or streams are cached, downloaded, or stored on this server.
+- **No Media Stored:** This server operates strictly as a real-time metadata resolver and stream redirector. No audio files or streams are stored on this server.
 - **Host Responsibility:** Users deploying and hosting this software are solely responsible for compliance with applicable local laws, regulations, and third-party terms of service.
-- **Availability:** This project is maintained on a best-effort community basis. Upstream provider endpoints may change or go offline without notice; fixes are developed to restore streaming as quickly as possible.
-- **Disclaimer:** This is an independent, community-driven project not affiliated with, endorsed by, or sponsored by Qobuz, Deezer, JioSaavn, or any upstream service providers.
+- **Availability:** Upstream third-party community endpoints may change or experience downtime without notice.
+- **Disclaimer:** Independent open-source project not affiliated with BitChord, Echo Music, Tidal, SoundCloud, Qobuz, Deezer, or NetEase.
 
 ## Credits
 
-All source files and provider implementations provided by [Silly Kat](https://github.com/KATx-dev).
+- Based on [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension) (original providers by [Silly Kat](https://github.com/KATx-dev)).
+- Enhanced for **BitChord** with Vercel Edge Runtime, Cloudflare Workers support, NetEase exact-duration hydration, real FLAC `STREAMINFO` probing, Tidal Hi-Res / Dolby Atmos (`hifi-api`), and SoundCloud mixes by [@RaulKong878](https://github.com/RaulKong878).
 
 ## License
 
