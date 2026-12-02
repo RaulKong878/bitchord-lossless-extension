@@ -53,3 +53,4 @@ if (process.env.VERCEL !== "1") {
     });
 }
 export { app, parseQuality };
+export default handler;
