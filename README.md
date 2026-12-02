@@ -50,7 +50,9 @@ Custom upstream URLs and provider modes can be customized using environment vari
 QOBUZ_ID_SECRET=                   # generate with: openssl rand -hex 32
 
 # Optional (defaults shown)
-QOBUZ_PROVIDER=multi               # multi | qobuzdl | http | stub
+QOBUZ_PROVIDER=multi               # multi | gdstudio | qobuzdl | http | stub
+GDSTUDIO_BASE_URL=https://music-api.gdstudio.xyz
+GDSTUDIO_SOURCE=netease
 QOBUZ_UPSTREAM_BASE_URL=https://qobuz-dll.foreyou.workers.dev
 LASTBABE_BASE_URL=https://lastbabe.velixir.run
 MONOCHROME_BASE_URL=https://tracks.monochrome.st
@@ -65,7 +67,8 @@ Providers can be queried collectively or routed individually using path prefixes
 
 | Route Prefix | Provider | Target Quality |
 | :---: | :--- | :--- |
-| `/` *(root)* | Multi (races all providers) | FLAC / Best Available |
+| `/` *(root)* | Multi (GDStudio NetEase primary + legacy fallback) | FLAC / MP3 320 / MP3 128 |
+| `/g` | GDStudio NetEase (isolated) | FLAC / MP3 320 / MP3 128 |
 | `/a` | Qobuz-DL | Lossless |
 | `/b` | LastBabe | Lossless |
 | `/c` | Monochrome | FLAC |

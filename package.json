@@ -1,12 +1,12 @@
 {
-  "name": "lossless-extension",
-  "version": "1.0.0",
+  "name": "bitchord-lossless-extension",
+  "version": "1.2.0",
   "private": true,
-  "description": "Self-hosted lossless FLAC audio addon for Echo Music with multi-provider streaming support.",
+  "description": "Self-hosted lossless & universal (FLAC / MP3 320 / MP3 128) audio addon for BitChord and Echo Music, working on devices with or without lossless output.",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/EchoMusicApp/lossless-extension.git"
+    "url": "https://github.com/RaulKong878/bitchord-lossless-extension.git"
   },
   "engines": {
     "node": ">=20"

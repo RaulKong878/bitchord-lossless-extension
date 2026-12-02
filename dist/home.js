@@ -3,7 +3,7 @@ export const homePage = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Echo Music · Lossless</title>
+<title>BitChord · Lossless &amp; Universal Audio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,75..125,300..700&display=swap">
 <style>
@@ -116,6 +116,32 @@ main.searching .hero { padding-bottom: 6px; }
 .search-fab:hover  { background: color-mix(in srgb, var(--primary-cont) 88%, white); }
 .search-fab:active { transform: scale(.96); }
 .fab-label { /* hide on narrow screens */ }
+
+/* ─── CONTROLS (QUALITY + COPY URL) ─────────── */
+.controls-row {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 8px;
+  max-width: 540px; margin: 14px auto 0;
+}
+.q-pill, .copy-pill {
+  height: 32px; padding: 0 14px;
+  border-radius: var(--shape-full);
+  border: 1px solid var(--outline-var);
+  background: var(--surface);
+  color: var(--on-surface-var);
+  font-family: inherit; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+}
+.q-pill:hover, .copy-pill:hover {
+  background: var(--surface-high); color: var(--on-surface);
+}
+.q-pill.active {
+  background: var(--primary-cont); color: var(--on-primary-cont);
+  border-color: rgba(207,188,255,.45);
+}
+.copy-pill {
+  border-style: dashed; color: var(--primary);
+}
 
 /* ─── STATUS ─────────────────────────────────── */
 #status {
@@ -308,8 +334,8 @@ footer {
 
   <!-- Hero -->
   <section class="hero">
-    <h1>Your music,<br>without compromise.</h1>
-    <p class="hero-sub">Lossless FLAC audio streamed in real time — no storage, no sign-in, six providers racing for the best result.</p>
+    <h1>BitChord Audio,<br>for every device.</h1>
+    <p class="hero-sub">Lossless FLAC, MP3 320, and MP3 128 streamed in real time — works on wired DACs, phone speakers, and standard Bluetooth (<code>checkValidLossless: 0</code>).</p>
 
     <form id="searchForm" onsubmit="return doSearch();">
       <div class="search-bar">
@@ -324,6 +350,12 @@ footer {
           <span class="fab-label">Search</span>
         </button>
       </div>
+      <div class="controls-row" role="group" aria-label="Quality and addon URL">
+        <button type="button" class="q-pill active" data-q="LOSSLESS">Lossless (FLAC)</button>
+        <button type="button" class="q-pill" data-q="HIGH">High (MP3 320)</button>
+        <button type="button" class="q-pill" data-q="LOW">Low (MP3 128)</button>
+        <button type="button" id="copyUrlBtn" class="copy-pill">Copy BitChord URL</button>
+      </div>
     </form>
   </section>
 
@@ -337,11 +369,11 @@ footer {
       <div class="footer-grid">
         <div class="footer-col">
           <h3>Open Source</h3>
-          <p>Fully open source under GPL-3.0. Source available on <a href="https://github.com/EchoMusicApp/lossless-extension" target="_blank" rel="noopener">GitHub</a>. Inspect, fork, and self-host freely.</p>
+          <p>Open source under GPL-3.0. Fork on <a href="https://github.com/RaulKong878/bitchord-lossless-extension" target="_blank" rel="noopener">GitHub</a>, based on <a href="https://github.com/EchoMusicApp/lossless-extension" target="_blank" rel="noopener">EchoMusicApp/lossless-extension</a>.</p>
         </div>
         <div class="footer-col">
           <h3>How It Works</h3>
-          <p>No music is stored on this server. Every request fetches a real-time stream URL from third-party providers and passes it directly to your player. Nothing is cached or redistributed.</p>
+          <p>No music is stored on this server. Every request resolves a real-time stream URL (FLAC, MP3 320, or MP3 128) and passes it directly to BitChord or your browser.</p>
         </div>
         <div class="footer-col">
           <h3>Your Responsibility</h3>
@@ -349,11 +381,11 @@ footer {
         </div>
         <div class="footer-col">
           <h3>Disclaimer</h3>
-          <p>Unofficial community-built addon. Not affiliated with Qobuz, Deezer, or any music service. All trademarks belong to their respective owners.</p>
+          <p>Unofficial community-built addon for BitChord &amp; Echo Music. Not affiliated with any streaming provider. All trademarks belong to their respective owners.</p>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>Echo Music \u00b7 Lossless \u2014 GPL-3.0</span>
+        <span>BitChord · Lossless &amp; Universal Audio — GPL-3.0</span>
         <span>Press <kbd class="f-kbd">/</kbd> to search</span>
       </div>
     </footer>
@@ -380,8 +412,32 @@ footer {
 <script>
 (function(){
   var lastTracks = [];
+  var selectedQuality = 'LOSSLESS';
 
   function el(id){ return document.getElementById(id); }
+
+  document.querySelectorAll('.q-pill').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.q-pill').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      selectedQuality = btn.getAttribute('data-q') || 'LOSSLESS';
+    });
+  });
+
+  var copyBtn = el('copyUrlBtn');
+  if(copyBtn){
+    copyBtn.addEventListener('click', function(){
+      var url = window.location.origin;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(function(){
+          copyBtn.textContent = 'Copied: ' + url;
+          setTimeout(function(){ copyBtn.textContent = 'Copy BitChord URL'; }, 2200);
+        }).catch(function(){ window.prompt('Copy BitChord Server URL:', url); });
+      } else {
+        window.prompt('Copy BitChord Server URL:', url);
+      }
+    });
+  }
 
   function xhr(url, done){
     var x = new XMLHttpRequest();
@@ -449,7 +505,7 @@ footer {
     setStatus('<div class="m3-spin"></div>');
     el('results').innerHTML = '';
 
-    xhr('/search?q=' + encodeURIComponent(q) + '&quality=LOSSLESS&atmos=auto', function(err, data){
+    xhr('/search?q=' + encodeURIComponent(q) + '&quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
       setStatus('');
       if(err || !data){ setStatus('<span>Search unavailable \u2014 try again.</span>'); return; }
       lastTracks = data.tracks || [];
@@ -469,16 +525,17 @@ footer {
     el('player-bar').classList.add('active');
     el('nowPlaying').textContent = t.title || 'Loading\u2026';
     el('nowArtist').textContent = t.artist || '';
-    el('nowQuality').textContent = t.audioQuality || t.format || 'FLAC';
+    el('nowQuality').textContent = selectedQuality;
     var art = el('playerArt');
     if(t.artworkURL){ art.src = t.artworkURL; art.style.display = 'block'; }
     else { art.style.display = 'none'; }
-    xhr('/stream/' + encodeURIComponent(t.id) + '?quality=LOSSLESS&atmos=auto', function(err, data){
+    xhr('/stream/' + encodeURIComponent(t.id) + '?quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
       if(err || !data || !data.url){
         el('nowPlaying').textContent = 'Track unavailable';
         el('nowArtist').textContent = '';
         clearPlaying(); return;
       }
+      el('nowQuality').textContent = data.quality || data.format || selectedQuality;
       var audio = el('audio');
       audio.src = data.url; audio.load(); audio.play().catch(function(){});
     });

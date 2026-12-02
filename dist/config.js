@@ -9,8 +9,9 @@ export function loadConfig() {
     if (provider !== "stub" &&
         provider !== "http" &&
         provider !== "qobuzdl" &&
+        provider !== "gdstudio" &&
         provider !== "multi")
-        throw new Error("QOBUZ_PROVIDER must be stub, http, qobuzdl, or multi");
+        throw new Error("QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, or multi");
     const apiBaseUrl = process.env.QOBUZ_API_BASE_URL ??
         process.env.QOBUZ_UPSTREAM_BASE_URL ??
         "https://qobuz-dll.foreyou.workers.dev";
@@ -32,6 +33,8 @@ export function loadConfig() {
         searchPath: process.env.QOBUZ_SEARCH_PATH,
         streamPath: process.env.QOBUZ_STREAM_PATH,
         apiToken: process.env.QOBUZ_API_TOKEN,
+        gdStudioBaseUrl: process.env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
+        gdStudioSource: (process.env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
         lastBabeBaseUrl: process.env.LASTBABE_BASE_URL ?? "https://lastbabe.velixir.run",
         monochromeBaseUrl: process.env.MONOCHROME_BASE_URL ?? "https://tracks.monochrome.st",
         deezerBaseUrl: process.env.DEEZER_BASE_URL ?? "https://dzr.tabs-vs-spaces.wtf",

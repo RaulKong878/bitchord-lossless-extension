@@ -5,11 +5,13 @@ export interface Config {
   upstreamRetries: number;
   cacheTtlMs: number;
   idSecret: string;
-  provider: "stub" | "http" | "qobuzdl" | "multi";
+  provider: "stub" | "http" | "qobuzdl" | "gdstudio" | "multi";
   apiBaseUrl?: string;
   searchPath?: string;
   streamPath?: string;
   apiToken?: string;
+  gdStudioBaseUrl?: string;
+  gdStudioSource?: string;
   lastBabeBaseUrl?: string;
   monochromeBaseUrl?: string;
   deezerBaseUrl?: string;
@@ -30,9 +32,12 @@ export function loadConfig(): Config {
     provider !== "stub" &&
     provider !== "http" &&
     provider !== "qobuzdl" &&
+    provider !== "gdstudio" &&
     provider !== "multi"
   )
-    throw new Error("QOBUZ_PROVIDER must be stub, http, qobuzdl, or multi");
+    throw new Error(
+      "QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, or multi",
+    );
   const apiBaseUrl =
     process.env.QOBUZ_API_BASE_URL ??
     process.env.QOBUZ_UPSTREAM_BASE_URL ??
@@ -62,6 +67,9 @@ export function loadConfig(): Config {
     searchPath: process.env.QOBUZ_SEARCH_PATH,
     streamPath: process.env.QOBUZ_STREAM_PATH,
     apiToken: process.env.QOBUZ_API_TOKEN,
+    gdStudioBaseUrl:
+      process.env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
+    gdStudioSource: (process.env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
     lastBabeBaseUrl:
       process.env.LASTBABE_BASE_URL ?? "https://lastbabe.velixir.run",
     monochromeBaseUrl:
