@@ -376,8 +376,8 @@ footer {
     <footer>
       <div class="footer-grid">
         <div class="footer-col">
-          <h3>Open Source</h3>
-          <p>Open source under GPL-3.0. Fork on <a href="https://github.com/RaulKong878/bitchord-lossless-extension" target="_blank" rel="noopener">GitHub</a>, based on <a href="https://github.com/EchoMusicApp/lossless-extension" target="_blank" rel="noopener">EchoMusicApp/lossless-extension</a>.</p>
+          <h3>Open Source &amp; Clients</h3>
+          <p>GPL-3.0 on <a href="https://github.com/RaulKong878/bitchord-lossless-extension" target="_blank" rel="noopener">GitHub</a> (based on <a href="https://github.com/EchoMusicApp/lossless-extension" target="_blank" rel="noopener">EchoMusicApp</a>). For <a href="https://github.com/kushagrasinghx/BitChord" target="_blank" rel="noopener">BitChord Android</a> &amp; <a href="https://github.com/Bntagaaa/BitChord-Desktop-Revived" target="_blank" rel="noopener">BitChord Desktop Revived</a> (Windows &amp; Linux).</p>
         </div>
         <div class="footer-col">
           <h3>How It Works</h3>

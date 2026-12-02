@@ -45,6 +45,11 @@ Optionally set `QOBUZ_ID_SECRET` in your Worker's environment variables, then co
 
 ## Connect to BitChord (Android & Desktop)
 
+> [!TIP]
+> **Need BitChord for Android or PC (Windows & Linux)?**
+> - **Android**: Official Android app — [kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord/releases).
+> - **Windows & Linux Desktop**: Check out **[BitChord Desktop Revived](https://github.com/Bntagaaa/BitChord-Desktop-Revived)** by [@Bntagaaa](https://github.com/Bntagaaa) — a community-maintained desktop revival for Windows and Linux featuring a refined Apple Music-style UI, Spotify Canvas & synced lyrics, equalizer & Automix, Discord Rich Presence, Last.fm/ListenBrainz scrobbling, and native media controls. Many people don't realize there's an actively maintained Windows & Linux desktop revival — check it out and show it some love!
+
 1. Open **BitChord** → **Settings → Sources → Add an Addon**.
 2. Add your **Main Source (Hi-Res Max + Lossless + Atmos + SoundCloud)**:
    - **Name**: `BitChord Hi-Res Max`
@@ -133,7 +138,7 @@ Requires Node.js 20 or higher.
 # Install dependencies
 npm install
 
-# Run test suite (19 tests) and build
+# Run test suite (21 tests) and build
 npm test
 npm run build
 
