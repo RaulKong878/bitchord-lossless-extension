@@ -5,13 +5,15 @@ export interface Config {
   upstreamRetries: number;
   cacheTtlMs: number;
   idSecret: string;
-  provider: "stub" | "http" | "qobuzdl" | "gdstudio" | "multi";
+  provider: "stub" | "http" | "qobuzdl" | "gdstudio" | "tidal" | "multi";
   apiBaseUrl?: string;
   searchPath?: string;
   streamPath?: string;
   apiToken?: string;
   gdStudioBaseUrl?: string;
   gdStudioSource?: string;
+  tidalBaseUrls: string[];
+  sourcesListUrl?: string;
   lastBabeBaseUrl?: string;
   monochromeBaseUrl?: string;
   deezerBaseUrl?: string;
@@ -19,28 +21,31 @@ export interface Config {
   instableBaseUrl?: string;
 }
 
-const positiveInt = (name: string, fallback: number): number => {
-  const value = Number(process.env[name] ?? fallback);
+type EnvMap = Record<string, string | undefined>;
+
+const positiveInt = (env: EnvMap, name: string, fallback: number): number => {
+  const value = Number(env[name] ?? fallback);
   if (!Number.isInteger(value) || value <= 0)
     throw new Error(`${name} must be a positive integer`);
   return value;
 };
 
-export function loadConfig(): Config {
-  const provider = (process.env.QOBUZ_PROVIDER ?? "multi").toLowerCase();
+export function loadConfig(env: EnvMap = process.env): Config {
+  const provider = (env.QOBUZ_PROVIDER ?? "multi").toLowerCase();
   if (
     provider !== "stub" &&
     provider !== "http" &&
     provider !== "qobuzdl" &&
     provider !== "gdstudio" &&
+    provider !== "tidal" &&
     provider !== "multi"
   )
     throw new Error(
-      "QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, or multi",
+      "QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, tidal, or multi",
     );
   const apiBaseUrl =
-    process.env.QOBUZ_API_BASE_URL ??
-    process.env.QOBUZ_UPSTREAM_BASE_URL ??
+    env.QOBUZ_API_BASE_URL ??
+    env.QOBUZ_UPSTREAM_BASE_URL ??
     "https://qobuz-dll.foreyou.workers.dev";
   if (
     provider === "http" &&
@@ -50,36 +55,45 @@ export function loadConfig(): Config {
       "QOBUZ_API_BASE_URL must be an HTTPS URL when QOBUZ_PROVIDER=http",
     );
   }
+  const tidalBaseUrls = (env.TIDAL_HIFI_BASE_URL ?? env.HIFI_API_BASE_URL ?? "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter((s) => /^https?:\/\//i.test(s));
   return {
-    host: process.env.HOST ?? "0.0.0.0",
+    host: env.HOST ?? "0.0.0.0",
     port: positiveInt(
+      env,
       "PORT",
-      Number(process.env.X_ZOHO_CATALYST_LISTEN_PORT) ||
-        Number(process.env.SERVER_PORT) ||
+      Number(env.X_ZOHO_CATALYST_LISTEN_PORT) ||
+        Number(env.SERVER_PORT) ||
         3000,
     ),
-    requestTimeoutMs: positiveInt("REQUEST_TIMEOUT_MS", 6000),
-    upstreamRetries: positiveInt("UPSTREAM_RETRIES", 1),
-    cacheTtlMs: positiveInt("CACHE_TTL_SECONDS", 300) * 1000,
-    idSecret: process.env.QOBUZ_ID_SECRET ?? "qobuz-EchoMusic-id-secret-v1",
+    requestTimeoutMs: positiveInt(env, "REQUEST_TIMEOUT_MS", 6000),
+    upstreamRetries: positiveInt(env, "UPSTREAM_RETRIES", 1),
+    cacheTtlMs: positiveInt(env, "CACHE_TTL_SECONDS", 300) * 1000,
+    idSecret: env.QOBUZ_ID_SECRET ?? "qobuz-EchoMusic-id-secret-v1",
     provider,
     apiBaseUrl,
-    searchPath: process.env.QOBUZ_SEARCH_PATH,
-    streamPath: process.env.QOBUZ_STREAM_PATH,
-    apiToken: process.env.QOBUZ_API_TOKEN,
+    searchPath: env.QOBUZ_SEARCH_PATH,
+    streamPath: env.QOBUZ_STREAM_PATH,
+    apiToken: env.QOBUZ_API_TOKEN,
     gdStudioBaseUrl:
-      process.env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
-    gdStudioSource: (process.env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
+      env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
+    gdStudioSource: (env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
+    tidalBaseUrls,
+    sourcesListUrl:
+      env.LOSSLESS_SOURCES_URL ??
+      "https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json",
     lastBabeBaseUrl:
-      process.env.LASTBABE_BASE_URL ?? "https://lastbabe.velixir.run",
+      env.LASTBABE_BASE_URL ?? "https://lastbabe.velixir.run",
     monochromeBaseUrl:
-      process.env.MONOCHROME_BASE_URL ?? "https://tracks.monochrome.st",
+      env.MONOCHROME_BASE_URL ?? "https://tracks.monochrome.st",
     deezerBaseUrl:
-      process.env.DEEZER_BASE_URL ?? "https://dzr.tabs-vs-spaces.wtf",
+      env.DEEZER_BASE_URL ?? "https://dzr.tabs-vs-spaces.wtf",
     eljohnzcBaseUrl:
-      process.env.ELJOHNZC_BASE_URL ??
+      env.ELJOHNZC_BASE_URL ??
       "https://eljohnzc-addon.de.deplexo.com/4433c7caff7fd070309e",
     instableBaseUrl:
-      process.env.INSTABLE_BASE_URL ?? "https://instable.arcod.xyz",
+      env.INSTABLE_BASE_URL ?? "https://instable.arcod.xyz",
   };
 }

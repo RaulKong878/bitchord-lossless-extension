@@ -18,7 +18,13 @@ BitChord Lossless Extension resolves audio streams across multiple upstream prov
 
 ## Quick Setup
 
-### 1. Deploy to Vercel
+### 1. Deploy to Cloudflare Workers *(Recommended — 24-bit Hi-Res FLAC + Tidal + MP3 320/128)*
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/RaulKong878/bitchord-lossless-extension)
+
+Cloudflare Workers (free tier, 100k req/day) works directly with `music-api.gdstudio.xyz` (24-bit Hi-Res FLAC + 16-bit FLAC + MP3 320/128) and auto-discovers live Tidal `hifi-api` instances from `sources.json` (plus optional `TIDAL_HIFI_BASE_URL`).
+
+Or deploy to Vercel (use custom `GDSTUDIO_BASE_URL` / `TIDAL_HIFI_BASE_URL` if a public upstream blocks AWS IPs):
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/RaulKong878/bitchord-lossless-extension&project-name=bitchord-lossless-extension&repository-name=bitchord-lossless-extension&env=QOBUZ_ID_SECRET&envDescription=A%20long%20random%20secret%20used%20to%20sign%20track%20IDs.%20Generate%20one%20with%20openssl%20rand%20-hex%2032&envLink=https://github.com/RaulKong878/bitchord-lossless-extension%23configuration)
 
@@ -50,7 +56,9 @@ Custom upstream URLs and provider modes can be customized using environment vari
 QOBUZ_ID_SECRET=                   # generate with: openssl rand -hex 32
 
 # Optional (defaults shown)
-QOBUZ_PROVIDER=multi               # multi | gdstudio | qobuzdl | http | stub
+QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | qobuzdl | http | stub
+TIDAL_HIFI_BASE_URL=               # optional comma-separated Tidal hifi-api URL(s)
+LOSSLESS_SOURCES_URL=https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json
 GDSTUDIO_BASE_URL=https://music-api.gdstudio.xyz
 GDSTUDIO_SOURCE=netease
 QOBUZ_UPSTREAM_BASE_URL=https://qobuz-dll.foreyou.workers.dev
@@ -67,8 +75,9 @@ Providers can be queried collectively or routed individually using path prefixes
 
 | Route Prefix | Provider | Target Quality |
 | :---: | :--- | :--- |
-| `/` *(root)* | Multi (GDStudio NetEase primary + legacy fallback) | FLAC / MP3 320 / MP3 128 |
-| `/g` | GDStudio NetEase (isolated) | FLAC / MP3 320 / MP3 128 |
+| `/` *(root)* | Multi (Tidal Hi-Res → GDStudio NetEase Hi-Res/FLAC/MP3 → Legacy) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 128 |
+| `/t` | Tidal Hi-Res (`hifi-api`, BTS + DASH 24-bit/192 kHz) | Hi-Res FLAC / Lossless / AAC |
+| `/g` | GDStudio NetEase (isolated) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 128 |
 | `/a` | Qobuz-DL | Lossless |
 | `/b` | LastBabe | Lossless |
 | `/c` | Monochrome | FLAC |

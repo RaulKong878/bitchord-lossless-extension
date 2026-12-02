@@ -1,5 +1,6 @@
 import type { Config } from "../config.js";
 import type { QobuzProvider } from "../types.js";
+import type { TtlCache } from "../cache.js";
 import { StubQobuzProvider } from "./stub.js";
 import { HttpQobuzProvider } from "./http.js";
 import { QobuzDlProvider } from "./qobuzdl.js";
@@ -9,6 +10,7 @@ import { MonochromeProvider } from "./monochrome.js";
 import { RemoteAddonProvider } from "./remote-addon.js";
 import { InstableProvider } from "./instable.js";
 import { GdStudioProvider } from "./gdstudio.js";
+import { TidalHifiProvider } from "./tidal.js";
 import { PriorityProvider } from "./fallback.js";
 
 export type IsolatedSource =
@@ -18,13 +20,23 @@ export type IsolatedSource =
   | "deezer"
   | "eljohnzc"
   | "instable"
-  | "gdstudio";
+  | "gdstudio"
+  | "tidal";
 
-export function createProvider(config: Config): QobuzProvider {
+export function createProvider(
+  config: Config,
+  dashStore?: TtlCache<string>,
+): QobuzProvider {
+  if (config.provider === "tidal")
+    return new TidalHifiProvider(config, { dashStore });
   if (config.provider === "gdstudio") return new GdStudioProvider(config);
   if (config.provider === "qobuzdl") return new QobuzDlProvider(config);
   if (config.provider === "multi") {
     return new PriorityProvider([
+      {
+        name: "tidal",
+        provider: new TidalHifiProvider(config, { dashStore }),
+      },
       { name: "gdstudio", provider: new GdStudioProvider(config) },
       {
         name: "legacy",
@@ -42,7 +54,10 @@ export function createProvider(config: Config): QobuzProvider {
 export function createSourceProvider(
   config: Config,
   source: IsolatedSource,
+  dashStore?: TtlCache<string>,
 ): QobuzProvider {
+  if (source === "tidal")
+    return new TidalHifiProvider(config, { dashStore });
   if (source === "gdstudio") return new GdStudioProvider(config);
   if (source === "qobuzdl")
     return new QobuzDlProvider({

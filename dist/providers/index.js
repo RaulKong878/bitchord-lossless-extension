@@ -7,14 +7,21 @@ import { MonochromeProvider } from "./monochrome.js";
 import { RemoteAddonProvider } from "./remote-addon.js";
 import { InstableProvider } from "./instable.js";
 import { GdStudioProvider } from "./gdstudio.js";
+import { TidalHifiProvider } from "./tidal.js";
 import { PriorityProvider } from "./fallback.js";
-export function createProvider(config) {
+export function createProvider(config, dashStore) {
+    if (config.provider === "tidal")
+        return new TidalHifiProvider(config, { dashStore });
     if (config.provider === "gdstudio")
         return new GdStudioProvider(config);
     if (config.provider === "qobuzdl")
         return new QobuzDlProvider(config);
     if (config.provider === "multi") {
         return new PriorityProvider([
+            {
+                name: "tidal",
+                provider: new TidalHifiProvider(config, { dashStore }),
+            },
             { name: "gdstudio", provider: new GdStudioProvider(config) },
             {
                 name: "legacy",
@@ -29,7 +36,9 @@ export function createProvider(config) {
         return new HttpQobuzProvider(config);
     return new StubQobuzProvider();
 }
-export function createSourceProvider(config, source) {
+export function createSourceProvider(config, source, dashStore) {
+    if (source === "tidal")
+        return new TidalHifiProvider(config, { dashStore });
     if (source === "gdstudio")
         return new GdStudioProvider(config);
     if (source === "qobuzdl")

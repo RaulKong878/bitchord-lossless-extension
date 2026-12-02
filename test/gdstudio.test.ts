@@ -13,6 +13,7 @@ const baseConfig: Config = {
   cacheTtlMs: 60000,
   idSecret: "test-secret",
   provider: "gdstudio",
+  tidalBaseUrls: [],
   gdStudioBaseUrl: "https://music-api.gdstudio.xyz",
   gdStudioSource: "netease",
 };

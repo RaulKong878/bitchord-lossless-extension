@@ -335,7 +335,7 @@ footer {
   <!-- Hero -->
   <section class="hero">
     <h1>BitChord Audio,<br>for every device.</h1>
-    <p class="hero-sub">Lossless FLAC, MP3 320, and MP3 128 streamed in real time — works on wired DACs, phone speakers, and standard Bluetooth (<code>checkValidLossless: 0</code>).</p>
+    <p class="hero-sub">24-bit Hi-Res FLAC, 16-bit Lossless FLAC, MP3 320, and MP3 128 (Tidal Hi-Res + NetEase) — works on DACs, phone speakers, and standard Bluetooth (<code>checkValidLossless: 0</code>).</p>
 
     <form id="searchForm" onsubmit="return doSearch();">
       <div class="search-bar">

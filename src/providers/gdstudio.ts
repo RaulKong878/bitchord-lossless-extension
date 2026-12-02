@@ -208,7 +208,9 @@ function buildStream(url: string, reportedBr: number, requested: Quality): Qobuz
   const pathname = new URL(url).pathname.toLowerCase();
   const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
   if (isFlac) {
-    const hiRes = reportedBr >= 2000;
+    // 16-bit / 44.1 kHz stereo PCM caps at 1411.2 kbps; anything above 1411 kbps in FLAC is 24-bit Hi-Res.
+    const hiRes = reportedBr > 1411;
+    const sampleRate = reportedBr >= 2400 ? 96000 : hiRes ? 48000 : 44100;
     return {
       url,
       format: "flac",
@@ -216,8 +218,8 @@ function buildStream(url: string, reportedBr: number, requested: Quality): Qobuz
       container: "flac",
       manifest: "none",
       encrypted: false,
-      quality: hiRes ? "Hi-Res FLAC" : "FLAC",
-      sampleRate: hiRes ? 96000 : 44100,
+      quality: hiRes ? "Hi-Res FLAC (24-bit)" : "FLAC (16-bit)",
+      sampleRate,
       bitDepth: hiRes ? 24 : 16,
       bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
     };
