@@ -11,7 +11,6 @@ import { RemoteAddonProvider } from "./remote-addon.js";
 import { InstableProvider } from "./instable.js";
 import { GdStudioProvider } from "./gdstudio.js";
 import { TidalHifiProvider } from "./tidal.js";
-import { SoundCloudProvider } from "./soundcloud.js";
 import { UpstreamAddonProvider } from "./upstream-addon.js";
 import { BlendedProvider } from "./blended.js";
 
@@ -24,7 +23,6 @@ export type IsolatedSource =
   | "instable"
   | "gdstudio"
   | "tidal"
-  | "soundcloud"
   | "upstream";
 
 export function createProvider(
@@ -34,7 +32,6 @@ export function createProvider(
   if (config.provider === "tidal")
     return new TidalHifiProvider(config, { dashStore });
   if (config.provider === "gdstudio") return new GdStudioProvider(config);
-  if (config.provider === "soundcloud") return new SoundCloudProvider(config);
   if (config.provider === "qobuzdl") return new QobuzDlProvider(config);
   if (config.provider === "multi") {
     const upstream =
@@ -45,7 +42,6 @@ export function createProvider(
       upstream,
       tidal: new TidalHifiProvider(config, { dashStore }),
       studio: new GdStudioProvider(config),
-      soundcloud: new SoundCloudProvider(config),
       legacy: new RacingProvider([
         { name: "qobuzdl", provider: new QobuzDlProvider(config) },
         { name: "monochrome", provider: new MonochromeProvider(config) },
@@ -65,7 +61,6 @@ export function createSourceProvider(
   if (source === "tidal")
     return new TidalHifiProvider(config, { dashStore });
   if (source === "gdstudio") return new GdStudioProvider(config);
-  if (source === "soundcloud") return new SoundCloudProvider(config);
   if (source === "qobuzdl")
     return new QobuzDlProvider({
       ...config,

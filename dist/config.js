@@ -11,9 +11,8 @@ export function loadConfig(env = typeof process !== "undefined" && process.env ?
         provider !== "qobuzdl" &&
         provider !== "gdstudio" &&
         provider !== "tidal" &&
-        provider !== "soundcloud" &&
         provider !== "multi")
-        throw new Error("QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, tidal, soundcloud, or multi");
+        throw new Error("QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, tidal, or multi");
     const apiBaseUrl = env.QOBUZ_API_BASE_URL ??
         env.QOBUZ_UPSTREAM_BASE_URL ??
         "https://qobuz-dll.foreyou.workers.dev";
@@ -45,7 +44,6 @@ export function loadConfig(env = typeof process !== "undefined" && process.env ?
         apiToken: env.QOBUZ_API_TOKEN,
         gdStudioBaseUrl: env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
         gdStudioSource: (env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
-        soundCloudClientId: env.SOUNDCLOUD_CLIENT_ID?.trim() || undefined,
         upstreamAddonUrls,
         tidalBaseUrls,
         sourcesListUrl: env.LOSSLESS_SOURCES_URL ??

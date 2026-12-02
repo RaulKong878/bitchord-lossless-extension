@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseFlacStreamInfo } from "../src/providers/flac-probe.js";
 import { GdStudioProvider } from "../src/providers/gdstudio.js";
-import { SoundCloudProvider } from "../src/providers/soundcloud.js";
 import { BlendedProvider } from "../src/providers/blended.js";
 import { parseQuality } from "../src/router.js";
 import worker from "../src/worker.js";
@@ -22,7 +21,6 @@ const baseConfig: Config = {
   sourcesListUrl: "",
   gdStudioBaseUrl: "https://music-api.gdstudio.xyz",
   gdStudioSource: "netease",
-  soundCloudClientId: "0123456789abcdef0123456789abcdef",
 };
 
 function makeFlacHeader(sampleRate: number, channels: number, bitDepth: number, totalSamples: number): Uint8Array {
@@ -207,117 +205,29 @@ test("UpstreamAddonProvider preserves real Dolby Atmos & 24-bit/192kHz metadata 
   assert.equal(stream.codec, "ec-3");
 });
 
-test("SoundCloudProvider filters Go+ snips, keeps full DJ mixes, and resolves highest stream", async () => {
-  const fetchMock: typeof fetch = async (input) => {
-    const url = String(input);
-    if (url.includes("api-v2.soundcloud.com/search/tracks")) {
-      return new Response(
-        JSON.stringify({
-          collection: [
-            {
-              id: 111,
-              title: "Preview Only Track",
-              policy: "SNIP",
-              duration: 30000,
-              media: {
-                transcodings: [
-                  {
-                    url: "https://api-v2.soundcloud.com/media/111/hls",
-                    preset: "aac_160k",
-                    snipped: true,
-                    format: { protocol: "hls", mime_type: "audio/mp4" },
-                  },
-                ],
-              },
-            },
-            {
-              id: 540166911,
-              title: "Underground Techno Mix 2026",
-              policy: "ALLOW",
-              full_duration: 3600000,
-              user: { username: "DJ Underground" },
-              artwork_url: "https://i1.sndcdn.com/artworks-abc-large.jpg",
-              track_authorization: "auth-tok",
-              media: {
-                transcodings: [
-                  {
-                    url: "https://api-v2.soundcloud.com/media/540166911/aac96",
-                    preset: "aac_96k",
-                    quality: "sq",
-                    snipped: false,
-                    format: { protocol: "hls", mime_type: 'audio/mp4; codecs="mp4a.40.2"' },
-                  },
-                  {
-                    url: "https://api-v2.soundcloud.com/media/540166911/aac160",
-                    preset: "aac_160k",
-                    quality: "sq",
-                    snipped: false,
-                    format: { protocol: "hls", mime_type: 'audio/mp4; codecs="mp4a.40.2"' },
-                  },
-                ],
-              },
-            },
-          ],
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
-    if (url.includes("media/540166911/aac160")) {
-      return new Response(
-        JSON.stringify({ url: "https://cf-hls-media.sndcdn.com/mix-160k.m3u8" }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
-    return new Response("{}", { status: 404 });
-  };
-
-  const sc = new SoundCloudProvider(baseConfig, { fetchFn: fetchMock });
-  const tracks = await sc.search("underground techno mix", "MAX", "auto");
-  assert.equal(tracks.length, 1);
-  assert.equal(tracks[0].title, "Underground Techno Mix 2026");
-  assert.equal(tracks[0].artist, "DJ Underground");
-  assert.equal(tracks[0].duration, 3600);
-  assert.equal(tracks[0].artworkURL, "https://i1.sndcdn.com/artworks-abc-t500x500.jpg");
-  assert.equal(tracks[0].format, "aac");
-  assert.equal(tracks[0].audioQuality, "AAC 160kbps");
-
-  const lowTracks = await sc.search("underground techno mix", "LOW", "auto");
-  assert.equal(lowTracks[0].audioQuality, "AAC 96kbps");
-
-  const stream = await sc.getStream("540166911", "MAX", "auto");
-  assert.ok(stream);
-  assert.equal(stream.url, "https://cf-hls-media.sndcdn.com/mix-160k.m3u8");
-  assert.equal(stream.manifest, "hls");
-  assert.equal(stream.bitrate, 160000);
-  assert.equal(stream.quality, "SoundCloud · AAC 160 kbps (HLS)");
-  assert.equal(stream.bitDepth, undefined);
-  assert.equal(stream.sampleRate, undefined);
-});
-
-test("BlendedProvider puts Studio Hi-Res first and merges SoundCloud mixes", async () => {
+test("BlendedProvider ranks upstream/tidal/studio in order and falls back to legacy", async () => {
   const empty: QobuzProvider = { search: async () => [], getStream: async () => null };
+  const tidal: QobuzProvider = {
+    search: async () => [{ upstreamId: "5", title: "Tidal Hi-Res", duration: 200 }],
+    getStream: async () => ({ url: "https://tidal.example/5.flac", format: "flac" }),
+  };
   const studio: QobuzProvider = {
     search: async () => [{ upstreamId: "10", title: "Studio FLAC", duration: 200 }],
     getStream: async () => ({ url: "https://cdn.example/10.flac", format: "flac" }),
   };
-  const sc: QobuzProvider = {
-    search: async () => [{ upstreamId: "20", title: "SoundCloud Remix", duration: 350 }],
-    getStream: async () => ({ url: "https://sc.example/20.m3u8", manifest: "hls" }),
-  };
 
   const blended = new BlendedProvider({
-    tidal: empty,
+    tidal,
     studio,
-    soundcloud: sc,
     legacy: empty,
   });
   const tracks = await blended.search("track", "MAX", "auto");
   assert.equal(tracks.length, 2);
-  assert.equal(tracks[0].upstreamId, "gdstudio:10");
-  assert.equal(tracks[1].upstreamId, "soundcloud:20");
+  assert.equal(tracks[0].upstreamId, "tidal:5");
+  assert.equal(tracks[1].upstreamId, "gdstudio:10");
 });
 
-test("parseQuality supports full quality ladder and /sc manifest exposes SoundCloud route", async () => {
+test("parseQuality supports full quality ladder and /sc returns HTTP 410 Gone", async () => {
   assert.equal(parseQuality("max"), "MAX");
   assert.equal(parseQuality("atmos"), "ATMOS");
   assert.equal(parseQuality("hires"), "HIRES");
@@ -327,22 +237,12 @@ test("parseQuality supports full quality ladder and /sc manifest exposes SoundCl
   assert.equal(parseQuality("low"), "LOW");
   assert.equal(parseQuality("lowest"), "LOWEST");
 
-  const env = { QOBUZ_PROVIDER: "stub", QOBUZ_ID_SECRET: "secret-v14" };
+  const env = { QOBUZ_PROVIDER: "stub", QOBUZ_ID_SECRET: "secret-v16" };
   const scManifest = await worker.fetch(
     new Request("https://addon.vercel.app/sc/manifest.json"),
     env,
   );
-  assert.equal(scManifest.status, 200);
-  const body = (await scManifest.json()) as {
-    name: string;
-    checkValidLossless: number;
-    allowDownloads: number;
-    settings: Array<{ key: string; options: Array<{ label: string; value: string }> }>;
-  };
-  assert.equal(body.name, "SoundCloud · Mixes & Tracks");
-  assert.equal(body.checkValidLossless, 0);
-  assert.equal(body.allowDownloads, 1);
-  // /sc must never advertise fake Hi-Res, Lossless, or Dolby Atmos options
-  const serializedSettings = JSON.stringify(body.settings);
-  assert.ok(!/hi-res|lossless|atmos|flac/i.test(serializedSettings));
+  assert.equal(scManifest.status, 410);
+  const body = (await scManifest.json()) as { error: string };
+  assert.match(body.error, /discontinued/i);
 });

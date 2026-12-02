@@ -1,8 +1,8 @@
 {
   "name": "bitchord-lossless-extension",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "private": true,
-  "description": "Self-hosted Hi-Res Max (24-bit/192kHz FLAC, Dolby Atmos, 16-bit Lossless, MP3 320/192/128/64) + SoundCloud mixes audio addon for BitChord on Vercel Edge & Cloudflare Workers.",
+  "description": "Self-hosted Hi-Res Max (24-bit/192kHz FLAC, Dolby Atmos, 16-bit Lossless, MP3 320/192/128/64) audio addon for BitChord on Vercel Edge & Cloudflare Workers.",
   "type": "module",
   "repository": {
     "type": "git",

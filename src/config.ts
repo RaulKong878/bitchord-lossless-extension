@@ -5,14 +5,13 @@ export interface Config {
   upstreamRetries: number;
   cacheTtlMs: number;
   idSecret: string;
-  provider: "stub" | "http" | "qobuzdl" | "gdstudio" | "tidal" | "soundcloud" | "multi";
+  provider: "stub" | "http" | "qobuzdl" | "gdstudio" | "tidal" | "multi";
   apiBaseUrl?: string;
   searchPath?: string;
   streamPath?: string;
   apiToken?: string;
   gdStudioBaseUrl?: string;
   gdStudioSource?: string;
-  soundCloudClientId?: string;
   upstreamAddonUrls: string[];
   tidalBaseUrls: string[];
   sourcesListUrl?: string;
@@ -42,11 +41,10 @@ export function loadConfig(
     provider !== "qobuzdl" &&
     provider !== "gdstudio" &&
     provider !== "tidal" &&
-    provider !== "soundcloud" &&
     provider !== "multi"
   )
     throw new Error(
-      "QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, tidal, soundcloud, or multi",
+      "QOBUZ_PROVIDER must be stub, http, qobuzdl, gdstudio, tidal, or multi",
     );
   const apiBaseUrl =
     env.QOBUZ_API_BASE_URL ??
@@ -89,7 +87,6 @@ export function loadConfig(
     gdStudioBaseUrl:
       env.GDSTUDIO_BASE_URL ?? "https://music-api.gdstudio.xyz",
     gdStudioSource: (env.GDSTUDIO_SOURCE ?? "netease").trim().toLowerCase(),
-    soundCloudClientId: env.SOUNDCLOUD_CLIENT_ID?.trim() || undefined,
     upstreamAddonUrls,
     tidalBaseUrls,
     sourcesListUrl:

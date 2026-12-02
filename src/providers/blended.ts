@@ -4,17 +4,16 @@ export interface BlendedConfig {
   upstream?: QobuzProvider;
   tidal: QobuzProvider;
   studio: QobuzProvider;
-  soundcloud: QobuzProvider;
   legacy: QobuzProvider;
 }
 
 /**
  * Low-latency blended multi-source provider for `/`:
  * - Optional private `upstream` addon (if configured via `UPSTREAM_ADDON_URL`),
- *   Tidal Hi-Res/Atmos (zero-stall when offline), Studio NetEase (exact duration),
- *   and SoundCloud (DJ mixes & exclusive tracks) run IN PARALLEL.
+ *   Tidal Hi-Res/Atmos (zero-stall when offline), and Studio NetEase (exact
+ *   duration hydration + binary FLAC STREAMINFO probing) run IN PARALLEL.
  * - Real verified original formats (Dolby Atmos / 24-bit Hi-Res / 16-bit FLAC)
- *   always rank first, with SoundCloud merged seamlessly right behind.
+ *   always rank first, with automatic fallback to legacy providers if empty.
  */
 export class BlendedProvider implements QobuzProvider {
   constructor(private readonly sources: BlendedConfig) {}
@@ -29,7 +28,6 @@ export class BlendedProvider implements QobuzProvider {
       : Promise.resolve<QobuzTrack[]>([]);
     const tidalP = safeSearch(this.sources.tidal, "tidal", query, quality, atmos);
     const studioP = safeSearch(this.sources.studio, "gdstudio", query, quality, atmos);
-    const scP = safeSearch(this.sources.soundcloud, "soundcloud", query, quality, atmos);
 
     const [upstreamTracks, tidalTracks, studioTracks] = await Promise.all([
       upstreamP,
@@ -37,16 +35,7 @@ export class BlendedProvider implements QobuzProvider {
       studioP,
     ]);
     const primary = [...upstreamTracks, ...tidalTracks, ...studioTracks];
-
-    let scTracks: QobuzTrack[] = [];
-    if (primary.length > 0) {
-      scTracks = await withSoftTimeout(scP, 20, []);
-    } else {
-      scTracks = await scP;
-    }
-
-    const combined = [...primary, ...scTracks];
-    if (combined.length > 0) return combined;
+    if (primary.length > 0) return primary;
 
     return await safeSearch(this.sources.legacy, "legacy", query, quality, atmos);
   }
@@ -66,8 +55,6 @@ export class BlendedProvider implements QobuzProvider {
       return this.sources.tidal.getStream(upstreamId, quality, atmos);
     if (prefix === "gdstudio")
       return this.sources.studio.getStream(upstreamId, quality, atmos);
-    if (prefix === "soundcloud")
-      return this.sources.soundcloud.getStream(upstreamId, quality, atmos);
     if (prefix === "legacy")
       return this.sources.legacy.getStream(upstreamId, quality, atmos);
     return null;
@@ -87,35 +74,4 @@ async function safeSearch(
   } catch {
     return [];
   }
-}
-
-function withSoftTimeout<T>(
-  promise: Promise<T>,
-  ms: number,
-  fallback: T,
-): Promise<T> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        resolve(fallback);
-      }
-    }, ms);
-    promise
-      .then((value) => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(value);
-        }
-      })
-      .catch(() => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(fallback);
-        }
-      });
-  });
 }

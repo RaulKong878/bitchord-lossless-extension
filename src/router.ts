@@ -28,22 +28,17 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const VERSION = "1.5.1";
+const VERSION = "1.6.0";
 
 const manifests = {
   root: {
     id: "com.echomusic.lossless",
-    name: "BitChord Hi-Res Max & SoundCloud",
+    name: "BitChord Hi-Res Max & Lossless",
     version: VERSION,
   },
   upstream: {
     id: "com.EchoMusic.qobuz.upstream",
     name: "Custom Upstream Addon",
-    version: VERSION,
-  },
-  soundcloud: {
-    id: "com.EchoMusic.qobuz.soundcloud",
-    name: "SoundCloud · Mixes & Tracks",
     version: VERSION,
   },
   tidal: {
@@ -87,19 +82,6 @@ const manifests = {
     version: VERSION,
   },
 } as const;
-
-export const SOUNDCLOUD_MANIFEST_SETTINGS = [
-  {
-    key: "quality",
-    type: "select",
-    default: "max",
-    options: [
-      { label: "Best Available (Auto — AAC 160–256 / MP3 128)", value: "max" },
-      { label: "Standard (AAC 160 / MP3 128 kbps)", value: "high" },
-      { label: "Data Saver (AAC 96 / Opus 64 kbps)", value: "low" },
-    ],
-  },
-] as const;
 
 export const MANIFEST_SETTINGS = [
   {
@@ -461,11 +443,11 @@ export function createApp(
     createSourceProvider(config, "upstream", dashStore),
     manifests.upstream,
   );
-  registerAddon(
-    "/sc",
-    createSourceProvider(config, "soundcloud", dashStore),
-    manifests.soundcloud,
-    SOUNDCLOUD_MANIFEST_SETTINGS,
+  get(/^\/sc(?:\/.*)?$/, async () =>
+    jsonResponse(410, {
+      error:
+        "SoundCloud support has been permanently discontinued due to an unmaintainable upstream error and is no longer available.",
+    }),
   );
   registerAddon(
     "/t",

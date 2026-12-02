@@ -1,7 +1,7 @@
 {
   "id": "com.echomusic.lossless",
-  "name": "BitChord Hi-Res Max & SoundCloud",
-  "version": "1.5.1",
+  "name": "BitChord Hi-Res Max & Lossless",
+  "version": "1.6.0",
   "resources": ["search", "stream"],
   "allowDownloads": 1,
   "checkValidLossless": 0,

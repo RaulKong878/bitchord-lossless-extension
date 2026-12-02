@@ -1,23 +1,25 @@
 <p align="center">
-  <img src="assets/banner.png" alt="BitChord Hi-Res Max & SoundCloud Extension" width="100%">
+  <img src="assets/banner.png" alt="BitChord Hi-Res Max & Lossless Extension" width="100%">
 </p>
 
 <p align="center">
-  A <strong>100% self-hosted, 100% free cloud</strong> audio addon for <strong>BitChord</strong> and <strong>Echo Music</strong> — delivering <strong>Full Hi-Res Max (up to 24-bit / 192 kHz FLAC)</strong>, <strong>16-bit Lossless CD FLAC</strong>, <strong>Dolby Atmos</strong>, <strong>MP3 320 / 192 / 128 / 64 kbps</strong>, and <strong>full SoundCloud mixes &amp; exclusive tracks</strong> on <strong>every device</strong> (no PC required, works 24/7 on Vercel Edge or Cloudflare Workers).
+  A <strong>100% self-hosted, 100% free cloud</strong> audio addon for <strong>BitChord</strong> and <strong>Echo Music</strong> — delivering <strong>Full Hi-Res Max (up to 24-bit / 192 kHz FLAC)</strong>, <strong>16-bit Lossless CD FLAC</strong>, <strong>Dolby Atmos</strong>, and <strong>MP3 320 / 192 / 128 / 64 kbps</strong> on <strong>every device</strong> (no PC required, works 24/7 on Vercel Edge or Cloudflare Workers).
 </p>
+
+> [!CAUTION]
+> **SoundCloud Support Permanently Discontinued (`v1.6.0`):** An unmaintainable error was discovered in the SoundCloud integration that makes SoundCloud unusable going forward. Because it can no longer be maintained reliably, **SoundCloud (`/` fallback and `/sc`) has been permanently removed and will no longer be available**. Please use only the single main addon URL below.
 
 ---
 
 ## What You Get (1:1 Out of the Box)
 
 - **Always Highest Quality First (`default: "max"`):** Automatically selects the highest resolution available on every track — from **24-bit / 192 kHz Hi-Res FLAC** down through **96 kHz / 48 kHz / 44.1 kHz**, **16-bit Lossless FLAC**, **320 kbps**, **192 kbps**, **128 kbps**, and **64–96 kbps**.
-- **Honest Original Format Reporting (No Fake Badges):** Never stamps fake `"Hi-Res Lossless"`, `"Lossless"`, or `"Dolby Atmos"` onto tracks that aren't. Reads the real first 42 bytes (`Range: bytes=0-41`, `fLaC STREAMINFO`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`44.1` / `48` / `96` / `192 kHz`), reports exact codec & bitrate on SoundCloud (`AAC 160kbps`, `AAC 96kbps`, `MP3 128kbps`, `OPUS 64kbps` — never Hi-Res/Lossless), and preserves real Dolby Atmos metadata only when genuinely present.
+- **Honest Original Format Reporting (No Fake Badges):** Never stamps fake `"Hi-Res Lossless"`, `"Lossless"`, or `"Dolby Atmos"` onto tracks that aren't. Reads the real first 42 bytes (`Range: bytes=0-41`, `fLaC STREAMINFO`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`44.1` / `48` / `96` / `192 kHz`), reserving `"Hi-Res FLAC"` strictly for true `≥24-bit / >48 kHz` masters and preserving real Dolby Atmos metadata only when genuinely present.
 - **Instant BitChord Android Auto-Upgrade & Max-Res Offline Downloads:**
   - Hydrates **exact track durations** so BitChord Android's strict `±2s` length check (`strictLength`) auto-upgrades songs automatically when you press Play.
   - Explicitly sets `"checkValidLossless": 0` (works on **any device** — USB/wired DACs, phone speakers, and standard SBC/AAC/aptX Bluetooth headphones).
   - Explicitly sets `"allowDownloads": 1` (downloads offline at maximum track quality).
 - **Dolby Atmos & Tidal Hi-Res Ready:** Declares native `atmos` (`auto` / `on` / `off`) support and integrates **Tidal `hifi-api`** (BTS + DASH 24-bit/192 kHz + Dolby Atmos `ec-3`/`ac-4` on `/` and `/t`) with zero cold-start delay.
-- **Full SoundCloud Integration (`/` and `/sc`):** Search, stream, and download full **SoundCloud DJ mixes, remixes, bootlegs, and exclusive tracks** not available on YouTube Music or Spotify (automatically filters out 30-second Go+ previews).
 - **Edge-Cached Low Latency:** Runs directly on **Vercel Edge Runtime** (or **Cloudflare Workers**) with Edge CDN caching (`Vercel-CDN-Cache-Control`), parallel top-1 stream pre-warming, and **zero processes on your PC**.
 
 ---
@@ -51,18 +53,14 @@ Optionally set `QOBUZ_ID_SECRET` in your Worker's environment variables, then co
 > - **Windows & Linux Desktop**: Check out **[BitChord Desktop Revived](https://github.com/Bntagaaa/BitChord-Desktop-Revived)** by [@Bntagaaa](https://github.com/Bntagaaa) — a community-maintained desktop revival for Windows and Linux featuring a refined Apple Music-style UI, Spotify Canvas & synced lyrics, equalizer & Automix, Discord Rich Presence, Last.fm/ListenBrainz scrobbling, and native media controls. Many people don't realize there's an actively maintained Windows & Linux desktop revival — check it out and show it some love!
 
 1. Open **BitChord** → **Settings → Sources → Add an Addon**.
-2. Add your **Main Source (Hi-Res Max + Lossless + Atmos + SoundCloud)**:
+2. Add your **Main Source (Hi-Res Max + Lossless + Dolby Atmos)**:
    - **Name**: `BitChord Hi-Res Max`
    - **Server URL**: `https://your-project-name.vercel.app`
-3. *(Optional)* Add a **Dedicated Pure SoundCloud Source** (for browsing/searching strictly SoundCloud DJ mixes & underground tracks):
-   - **Name**: `SoundCloud Mixes`
-   - **Server URL**: `https://your-project-name.vercel.app/sc`
-4. **Recommended BitChord Settings (for instant mobile auto-upgrade & max downloads):**
+3. **Recommended BitChord Settings (for instant mobile auto-upgrade & max downloads):**
    - Move your addon **above YouTube Music** in **Settings → Sources**.
    - In **Settings → Audio Quality**, set **Wi-Fi** and **Mobile Data** to **Lossless** (so BitChord queries lossless addons on both Wi-Fi and cellular).
    - Enable **Direct Source Stream** if you want songs to start directly in Hi-Res FLAC from the first note.
    - In **Settings → Downloads**, set download quality to **Lossless** to save tracks at maximum resolution.
-   - To find **SoundCloud-only mixes/remixes** not on YouTube Music or Spotify, open **BitChord → Search** and switch the top tab to **Addons**.
 
 ---
 
@@ -92,11 +90,10 @@ An independent **`atmos`** setting (`auto` / `on` / `off`) is also exposed in `/
 QOBUZ_ID_SECRET=                   # generate with: openssl rand -hex 32
 
 # Optional (defaults shown)
-QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | soundcloud | qobuzdl | http | stub
+QOBUZ_PROVIDER=multi               # multi | tidal | gdstudio | qobuzdl | http | stub
 UPSTREAM_ADDON_URL=                # optional private BitChord-compatible addon URL(s) to chain first
 GDSTUDIO_BASE_URL=https://music-api.gdstudio.xyz
 GDSTUDIO_SOURCE=netease
-SOUNDCLOUD_CLIENT_ID=              # optional; auto-discovered and cached 24h if omitted
 TIDAL_HIFI_BASE_URL=               # optional comma-separated Tidal hifi-api URL(s)
 LOSSLESS_SOURCES_URL=https://raw.githubusercontent.com/kipavy/spotube-plugin-lossless-sources/main/sources.json
 QOBUZ_UPSTREAM_BASE_URL=https://qobuz-dll.foreyou.workers.dev
@@ -111,10 +108,10 @@ INSTABLE_BASE_URL=https://instable.arcod.xyz
 
 | Route Prefix | Provider | Target Quality |
 | :---: | :--- | :--- |
-| `/` *(root)* | Blended Multi (Tidal Hi-Res/Atmos + NetEase 24-bit Hi-Res FLAC + SoundCloud Mixes) | 24-bit/192kHz Hi-Res FLAC → Atmos → 16-bit FLAC → 320/192/128/64 kbps |
-| `/sc` | SoundCloud · Mixes & Tracks (isolated) | AAC 160k / MP3 128k / Opus (full mixes & exclusives) |
+| `/` *(root)* | Blended Multi (Optional Private Upstream + Tidal Hi-Res/Atmos + NetEase FLAC) | 24-bit/192kHz Hi-Res FLAC → Atmos → 16-bit FLAC → 320/192/128/64 kbps |
 | `/t` | Tidal Hi-Res & Dolby Atmos (`hifi-api`, BTS + DASH) | 24-bit/192kHz Hi-Res FLAC / Dolby Atmos / Lossless |
-| `/g` | GDStudio NetEase (isolated, exact durations + FLAC header probe) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 192 / 128 |
+| `/g` | GDStudio NetEase (isolated, exact durations + FLAC header probe) | 24-bit FLAC / 16-bit FLAC / MP3 320 / 192 / 128 |
+| `/sc` | ~~SoundCloud~~ *(Permanently discontinued — HTTP 410)* | Removed due to unmaintainable error |
 | `/a` | Qobuz-DL | Lossless |
 | `/b` | LastBabe | Lossless |
 | `/c` | Monochrome | FLAC |
@@ -138,7 +135,7 @@ Requires Node.js 20 or higher.
 # Install dependencies
 npm install
 
-# Run test suite (21 tests) and build
+# Run test suite (20 tests) and build
 npm test
 npm run build
 
@@ -152,11 +149,8 @@ Example requests:
 # Addon manifest
 curl http://localhost:3000/manifest.json
 
-# Search Hi-Res + SoundCloud
+# Search Hi-Res / Lossless
 curl "http://localhost:3000/search?q=miles+davis+so+what&quality=max&atmos=auto"
-
-# Search SoundCloud DJ mixes directly
-curl "http://localhost:3000/sc/search?q=boiler+room+techno+mix&quality=max"
 
 # Stream metadata
 curl -i "http://localhost:3000/stream/<track_id>?quality=max&atmos=auto"
@@ -169,12 +163,12 @@ curl -i "http://localhost:3000/stream/<track_id>?quality=max&atmos=auto"
 - **No Media Stored:** This server operates strictly as a real-time metadata resolver and stream redirector. No audio files or streams are stored on this server.
 - **Host Responsibility:** Users deploying and hosting this software are solely responsible for compliance with applicable local laws, regulations, and third-party terms of service.
 - **Availability:** Upstream third-party community endpoints may change or experience downtime without notice.
-- **Disclaimer:** Independent open-source project not affiliated with BitChord, Echo Music, Tidal, SoundCloud, Qobuz, Deezer, or NetEase.
+- **Disclaimer:** Independent open-source project not affiliated with BitChord, Echo Music, Tidal, Qobuz, Deezer, or NetEase.
 
 ## Credits
 
 - Based on [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension) (original providers by [Silly Kat](https://github.com/KATx-dev)).
-- Enhanced for **BitChord** with Vercel Edge Runtime, Cloudflare Workers support, NetEase exact-duration hydration, real FLAC `STREAMINFO` probing, Tidal Hi-Res / Dolby Atmos (`hifi-api`), and SoundCloud mixes by [@RaulKong878](https://github.com/RaulKong878).
+- Enhanced for **BitChord** with Vercel Edge Runtime, Cloudflare Workers support, NetEase exact-duration hydration, real FLAC `STREAMINFO` probing, and Tidal Hi-Res / Dolby Atmos (`hifi-api`) by [@RaulKong878](https://github.com/RaulKong878).
 
 ## License
 
