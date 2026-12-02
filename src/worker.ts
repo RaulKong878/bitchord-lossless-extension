@@ -1,4 +1,4 @@
-import { createApp } from "./app.js";
+import { createApp } from "./router.js";
 
 type WorkerEnv = Record<string, string | undefined>;
 

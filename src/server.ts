@@ -3,7 +3,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { createApp, parseQuality } from "./app.js";
+import { createApp, parseQuality } from "./router.js";
 
 const { config, fetch: fetchHandler } = createApp(process.env);
 

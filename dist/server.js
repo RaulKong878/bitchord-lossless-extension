@@ -1,5 +1,5 @@
 import { createServer, } from "node:http";
-import { createApp, parseQuality } from "./app.js";
+import { createApp, parseQuality } from "./router.js";
 const { config, fetch: fetchHandler } = createApp(process.env);
 export async function handler(req, res) {
     const protoHeader = req.headers["x-forwarded-proto"];

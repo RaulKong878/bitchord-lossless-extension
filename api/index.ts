@@ -1,4 +1,4 @@
-import { createApp } from "../src/app.js";
+import { createApp } from "../src/router.js";
 
 export const config = {
   runtime: "edge",

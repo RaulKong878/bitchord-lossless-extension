@@ -1,4 +1,4 @@
-import { createApp } from "./app.js";
+import { createApp } from "./router.js";
 let cachedKey = "";
 let cachedApp;
 function envCacheKey(env) {
