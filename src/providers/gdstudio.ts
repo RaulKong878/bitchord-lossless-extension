@@ -1,5 +1,6 @@
 import type { Config } from "../config.js";
 import type { QobuzProvider, QobuzStream, QobuzTrack, Quality } from "../types.js";
+import { TtlCache } from "../cache.js";
 import { UpstreamError } from "./http.js";
 import { probeFlacHeader } from "./flac-probe.js";
 
@@ -30,6 +31,7 @@ export class GdStudioProvider implements QobuzProvider {
   private readonly fetchFn: FetchFn;
   private readonly probeFlac: boolean;
   private readonly enrichDetails: boolean;
+  private readonly detailCache = new TtlCache<SongMeta>(24 * 60 * 60 * 1000);
 
   constructor(
     private readonly config: Config,
@@ -131,13 +133,19 @@ export class GdStudioProvider implements QobuzProvider {
   }
 
   private async fetchNetEaseDetails(ids: string[]): Promise<Map<string, SongMeta>> {
-    const numericIds = ids.filter((id) => /^\d+$/.test(id)).slice(0, 20);
+    const numericIds = ids.filter((id) => /^\d+$/.test(id)).slice(0, 12);
     const result = new Map<string, SongMeta>();
-    if (numericIds.length === 0) return result;
+    const missing: string[] = [];
+    for (const id of numericIds) {
+      const cached = this.detailCache.get(id);
+      if (cached) result.set(id, cached);
+      else missing.push(id);
+    }
+    if (missing.length === 0) return result;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1200);
+    const timer = setTimeout(() => controller.abort(), 2200);
     try {
-      const url = `${NETEASE_DETAIL_URL}?ids=${encodeURIComponent(`[${numericIds.join(",")}]`)}`;
+      const url = `${NETEASE_DETAIL_URL}?ids=${encodeURIComponent(`[${missing.join(",")}]`)}`;
       const response = await this.fetchFn(url, {
         headers: {
           accept: "application/json",
@@ -175,7 +183,9 @@ export class GdStudioProvider implements QobuzProvider {
             ? picHttps
             : `${picHttps}?param=500y500`
           : undefined;
-        result.set(id, { durationSec, artworkURL });
+        const meta: SongMeta = { durationSec, artworkURL };
+        this.detailCache.set(id, meta);
+        result.set(id, meta);
       }
     } catch {
       // Non-fatal: search still returns tracks with proxy artwork if detail batch times out.
@@ -194,7 +204,7 @@ export class GdStudioProvider implements QobuzProvider {
     const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
     if (isFlac) {
       const probed = this.probeFlac
-        ? await probeFlacHeader(url, 350, this.fetchFn)
+        ? await probeFlacHeader(url, 700, this.fetchFn)
         : null;
       const bitDepth = probed?.bitDepth ?? (reportedBr > 1411 ? 24 : 16);
       const sampleRate =

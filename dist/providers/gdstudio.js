@@ -1,3 +1,4 @@
+import { TtlCache } from "../cache.js";
 import { UpstreamError } from "./http.js";
 import { probeFlacHeader } from "./flac-probe.js";
 const DEFAULT_BASE_URL = "https://music-api.gdstudio.xyz";
@@ -19,6 +20,7 @@ export class GdStudioProvider {
     fetchFn;
     probeFlac;
     enrichDetails;
+    detailCache = new TtlCache(24 * 60 * 60 * 1000);
     constructor(config, options) {
         this.config = config;
         this.baseUrl = (options?.baseUrl ??
@@ -101,14 +103,22 @@ export class GdStudioProvider {
         return null;
     }
     async fetchNetEaseDetails(ids) {
-        const numericIds = ids.filter((id) => /^\d+$/.test(id)).slice(0, 20);
+        const numericIds = ids.filter((id) => /^\d+$/.test(id)).slice(0, 12);
         const result = new Map();
-        if (numericIds.length === 0)
+        const missing = [];
+        for (const id of numericIds) {
+            const cached = this.detailCache.get(id);
+            if (cached)
+                result.set(id, cached);
+            else
+                missing.push(id);
+        }
+        if (missing.length === 0)
             return result;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 1200);
+        const timer = setTimeout(() => controller.abort(), 2200);
         try {
-            const url = `${NETEASE_DETAIL_URL}?ids=${encodeURIComponent(`[${numericIds.join(",")}]`)}`;
+            const url = `${NETEASE_DETAIL_URL}?ids=${encodeURIComponent(`[${missing.join(",")}]`)}`;
             const response = await this.fetchFn(url, {
                 headers: {
                     accept: "application/json",
@@ -147,7 +157,9 @@ export class GdStudioProvider {
                         ? picHttps
                         : `${picHttps}?param=500y500`
                     : undefined;
-                result.set(id, { durationSec, artworkURL });
+                const meta = { durationSec, artworkURL };
+                this.detailCache.set(id, meta);
+                result.set(id, meta);
             }
         }
         catch {
@@ -163,7 +175,7 @@ export class GdStudioProvider {
         const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
         if (isFlac) {
             const probed = this.probeFlac
-                ? await probeFlacHeader(url, 350, this.fetchFn)
+                ? await probeFlacHeader(url, 700, this.fetchFn)
                 : null;
             const bitDepth = probed?.bitDepth ?? (reportedBr > 1411 ? 24 : 16);
             const sampleRate = probed?.sampleRate ??
