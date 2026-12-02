@@ -1,6 +1,13 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handler } from '../src/server.js';
+import { createApp } from "../src/app.js";
 
-export default async function vercelHandler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  await handler(req, res);
+export const config = {
+  runtime: "edge",
+};
+
+const app = createApp(
+  typeof process !== "undefined" && process.env ? process.env : {},
+);
+
+export default function vercelEdgeHandler(request: Request): Promise<Response> {
+  return app.fetch(request);
 }

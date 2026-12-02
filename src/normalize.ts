@@ -1,4 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  base64UrlToUtf8,
+  hmacSha256Base64Url,
+  timingSafeEqualStr,
+  utf8ToBase64Url,
+} from "./crypto.js";
 import type { PublicTrack, QobuzStream, QobuzTrack, Quality } from "./types.js";
 
 const DEFAULT_ID_SECRET = "qobuz-EchoMusic-id-secret-v1";
@@ -7,7 +12,7 @@ export function publicId(
   track: QobuzTrack,
   secret = DEFAULT_ID_SECRET,
 ): string {
-  const encoded = Buffer.from(track.upstreamId, "utf8").toString("base64url");
+  const encoded = utf8ToBase64Url(track.upstreamId);
   const signature = sign(encoded, secret);
   return `qobuz_${encoded}_${signature}`;
 }
@@ -20,11 +25,9 @@ export function upstreamIdFromPublicId(
   if (!match) return undefined;
   const [encoded, supplied] = [match[1], match[2]];
   const expected = sign(encoded, secret);
-  const a = Buffer.from(supplied);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return undefined;
+  if (!timingSafeEqualStr(supplied, expected)) return undefined;
   try {
-    const upstreamId = Buffer.from(encoded, "base64url").toString("utf8");
+    const upstreamId = base64UrlToUtf8(encoded);
     return upstreamId.trim() || undefined;
   } catch {
     return undefined;
@@ -79,10 +82,7 @@ export function streamResponse(
 }
 
 function sign(encoded: string, secret: string): string {
-  return createHmac("sha256", secret || DEFAULT_ID_SECRET)
-    .update(encoded)
-    .digest("base64url")
-    .slice(0, 16);
+  return hmacSha256Base64Url(secret || DEFAULT_ID_SECRET, encoded).slice(0, 16);
 }
 
 function absoluteUrl(value?: string): string | undefined {

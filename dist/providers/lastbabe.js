@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../crypto.js';
 import { UpstreamError } from './http.js';
 export class LastBabeProvider {
     config;
@@ -96,13 +96,13 @@ export class LastBabeProvider {
             for (let i = 0; i < 20_000; i += 1) {
                 nonce += 1;
                 const candidate = String(nonce);
-                if (createHash('sha256').update(challenge.challenge + candidate).digest('hex').startsWith(prefix)) {
+                if (sha256Hex(challenge.challenge + candidate).startsWith(prefix)) {
                     found = candidate;
                     break;
                 }
             }
             if (!found)
-                await new Promise(resolve => setImmediate(resolve));
+                await new Promise(resolve => setTimeout(resolve, 0));
         }
         const mintResponse = await fetch(`${root}mint`, {
             method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },

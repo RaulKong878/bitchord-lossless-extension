@@ -4,7 +4,7 @@ const positiveInt = (env, name, fallback) => {
         throw new Error(`${name} must be a positive integer`);
     return value;
 };
-export function loadConfig(env = process.env) {
+export function loadConfig(env = typeof process !== "undefined" && process.env ? process.env : {}) {
     const provider = (env.QOBUZ_PROVIDER ?? "multi").toLowerCase();
     if (provider !== "stub" &&
         provider !== "http" &&

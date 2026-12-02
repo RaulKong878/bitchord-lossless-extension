@@ -30,7 +30,9 @@ const positiveInt = (env: EnvMap, name: string, fallback: number): number => {
   return value;
 };
 
-export function loadConfig(env: EnvMap = process.env): Config {
+export function loadConfig(
+  env: EnvMap = typeof process !== "undefined" && process.env ? process.env : {},
+): Config {
   const provider = (env.QOBUZ_PROVIDER ?? "multi").toLowerCase();
   if (
     provider !== "stub" &&

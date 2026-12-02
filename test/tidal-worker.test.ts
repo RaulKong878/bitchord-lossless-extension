@@ -150,3 +150,20 @@ test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route mani
   const tm = (await tidalManifest.json()) as Record<string, unknown>;
   assert.equal(tm.name, "Tidal Hi-Res");
 });
+
+test("pure-TS SHA-256 and HMAC-SHA256 match node:crypto bit-for-bit (Vercel Edge / Workers safe)", async () => {
+  const { createHash, createHmac } = await import("node:crypto");
+  const { sha256Hex, hmacSha256Base64Url, utf8ToBase64Url, base64UrlToUtf8 } = await import("../src/crypto.js");
+
+  for (const input of ["", "abc", "gdstudio:21335863", "a".repeat(200)]) {
+    assert.equal(
+      sha256Hex(input),
+      createHash("sha256").update(input).digest("hex"),
+    );
+    assert.equal(
+      hmacSha256Base64Url("my-secret-key-1234567890", input),
+      createHmac("sha256", "my-secret-key-1234567890").update(input).digest("base64url"),
+    );
+    assert.equal(base64UrlToUtf8(utf8ToBase64Url(input)), input);
+  }
+});

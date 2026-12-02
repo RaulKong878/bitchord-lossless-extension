@@ -1,4 +1,5 @@
 import { TtlCache } from "../cache.js";
+import { base64ToUtf8 } from "../crypto.js";
 const SOURCES_TTL_MS = 60 * 60 * 1000; // 1 hour
 const DOWN_TTL_MS = 2 * 60 * 1000; // 2 minutes
 /**
@@ -48,11 +49,11 @@ export class TidalHifiProvider {
         }
         return [];
     }
-    async getStream(trackId, quality, _atmos) {
+    async getStream(trackId, quality, atmos) {
         if (!/^[A-Za-z0-9_-]+$/.test(trackId))
             return null;
         const hosts = await this.activeHosts();
-        const tiers = tidalQualityLadder(quality);
+        const tiers = tidalQualityLadder(quality, atmos);
         for (const base of hosts) {
             let hostDown = false;
             for (const tier of tiers) {
@@ -173,7 +174,7 @@ export class TidalHifiProvider {
         if (mime === "application/vnd.tidal.bts") {
             let decoded;
             try {
-                decoded = JSON.parse(Buffer.from(rawManifest, "base64").toString("utf8"));
+                decoded = JSON.parse(base64ToUtf8(rawManifest));
             }
             catch {
                 return null;
@@ -185,55 +186,72 @@ export class TidalHifiProvider {
                 return null;
             const codecs = typeof decoded.codecs === "string" ? decoded.codecs.toLowerCase() : "";
             const isFlac = codecs.includes("flac");
+            const isAtmos = tier === "DOLBY_ATMOS" ||
+                codecs.includes("ec-3") ||
+                codecs.includes("eac3") ||
+                codecs.includes("ac-4") ||
+                codecs.includes("ac4");
             return {
                 url: streamUrl,
-                format: isFlac ? "flac" : "aac",
-                codec: isFlac ? "flac" : "aac",
+                format: isFlac ? "flac" : isAtmos ? "eac3" : "aac",
+                codec: isFlac ? "flac" : isAtmos ? "eac3" : "aac",
                 container: isFlac ? "flac" : "mp4",
                 manifest: "none",
                 encrypted: false,
-                quality: isFlac
-                    ? isHiRes
-                        ? `Tidal · Hi-Res FLAC (${bitDepth}-bit/${Math.round(sampleRate / 100) / 10}kHz)`
-                        : "Tidal · FLAC (16-bit)"
-                    : tier === "LOW"
-                        ? "Tidal · AAC 96 kbps"
-                        : "Tidal · AAC 320 kbps",
+                audioMode: isAtmos ? "DOLBY_ATMOS" : "STEREO",
+                quality: isAtmos
+                    ? "Tidal · Dolby Atmos"
+                    : isFlac
+                        ? isHiRes
+                            ? `Tidal · Hi-Res FLAC (${bitDepth}-bit/${Math.round(sampleRate / 100) / 10}kHz)`
+                            : "Tidal · FLAC (16-bit)"
+                        : tier === "LOW"
+                            ? "Tidal · AAC 96 kbps"
+                            : "Tidal · AAC 320 kbps",
                 sampleRate: isFlac ? sampleRate : undefined,
                 bitDepth: isFlac ? bitDepth : undefined,
-                bitrate: isFlac ? undefined : tier === "LOW" ? 96000 : 320000,
+                bitrate: isFlac ? undefined : isAtmos ? 768000 : tier === "LOW" ? 96000 : 320000,
             };
         }
         if (mime === "application/dash+xml") {
             let xml;
             try {
-                xml = Buffer.from(rawManifest, "base64").toString("utf8");
+                xml = base64ToUtf8(rawManifest);
             }
             catch {
                 return null;
             }
             if (!xml.includes("<MPD"))
                 return null;
+            const isAtmos = tier === "DOLBY_ATMOS" ||
+                /ec-3|ac-4|eac3|dolby/i.test(xml);
             const token = `${trackId}_${tier}_${Date.now().toString(36)}`;
             this.dashStore.set(token, xml);
             return {
                 url: `dash://${token}`,
-                format: "flac",
-                codec: "flac",
+                format: isAtmos ? "eac3" : "flac",
+                codec: isAtmos ? "eac3" : "flac",
                 container: "mp4",
                 manifest: "dash",
                 encrypted: false,
-                quality: `Tidal · Hi-Res FLAC (${bitDepth}-bit/${Math.round(sampleRate / 100) / 10}kHz DASH)`,
-                sampleRate,
-                bitDepth,
+                audioMode: isAtmos ? "DOLBY_ATMOS" : "STEREO",
+                quality: isAtmos
+                    ? "Tidal · Dolby Atmos (DASH)"
+                    : `Tidal · Hi-Res FLAC (${bitDepth}-bit/${Math.round(sampleRate / 100) / 10}kHz DASH)`,
+                sampleRate: isAtmos ? undefined : sampleRate,
+                bitDepth: isAtmos ? undefined : bitDepth,
             };
         }
         return null;
     }
 }
-function tidalQualityLadder(quality) {
-    if (quality === "LOSSLESS")
-        return ["HI_RES_LOSSLESS", "LOSSLESS", "HIGH"];
+function tidalQualityLadder(quality, atmos = "auto") {
+    const preferAtmos = atmos.trim().toLowerCase() === "on" || atmos.trim().toLowerCase() === "true";
+    if (quality === "LOSSLESS") {
+        return preferAtmos
+            ? ["DOLBY_ATMOS", "HI_RES_LOSSLESS", "LOSSLESS", "HIGH"]
+            : ["HI_RES_LOSSLESS", "LOSSLESS", "HIGH"];
+    }
     if (quality === "HIGH")
         return ["HIGH", "LOSSLESS"];
     return ["LOW", "HIGH"];
@@ -266,6 +284,10 @@ function toTidalTrack(item) {
         : undefined;
     const duration = typeof item.duration === "number" && item.duration > 0 ? item.duration : undefined;
     const audioQuality = typeof item.audioQuality === "string" ? item.audioQuality : "LOSSLESS";
+    const audioModes = Array.isArray(item.audioModes)
+        ? item.audioModes.filter((m) => typeof m === "string")
+        : undefined;
+    const atmos = audioModes?.some((m) => m.toUpperCase().includes("ATMOS")) || undefined;
     return {
         upstreamId: String(id),
         title: title.trim(),
@@ -273,8 +295,10 @@ function toTidalTrack(item) {
         album: album && typeof album.title === "string" ? album.title.trim() : undefined,
         duration,
         artworkURL: cover,
-        format: "flac",
+        format: atmos ? "eac3" : "flac",
         audioQuality,
+        audioModes,
+        atmos,
     };
 }
 function isRecord(value) {
