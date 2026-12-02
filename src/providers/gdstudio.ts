@@ -2,7 +2,7 @@ import type { Config } from "../config.js";
 import type { QobuzProvider, QobuzStream, QobuzTrack, Quality } from "../types.js";
 import { TtlCache } from "../cache.js";
 import { UpstreamError } from "./http.js";
-import { probeFlacHeader } from "./flac-probe.js";
+import { probeFlacHeader, type FlacStreamInfo } from "./flac-probe.js";
 
 type RecordValue = Record<string, unknown>;
 type FetchFn = typeof fetch;
@@ -31,7 +31,10 @@ export class GdStudioProvider implements QobuzProvider {
   private readonly fetchFn: FetchFn;
   private readonly probeFlac: boolean;
   private readonly enrichDetails: boolean;
+  private readonly prewarmTopStreams: boolean;
   private readonly detailCache = new TtlCache<SongMeta>(24 * 60 * 60 * 1000);
+  private readonly flacMetaCache = new TtlCache<FlacStreamInfo>(24 * 60 * 60 * 1000);
+  private readonly prewarmedStreams = new TtlCache<QobuzStream>(5 * 60 * 1000);
 
   constructor(
     private readonly config: Config,
@@ -41,6 +44,7 @@ export class GdStudioProvider implements QobuzProvider {
       fetchFn?: FetchFn;
       probeFlac?: boolean;
       enrichDetails?: boolean;
+      prewarmTopStreams?: boolean;
     },
   ) {
     this.baseUrl = (
@@ -58,18 +62,19 @@ export class GdStudioProvider implements QobuzProvider {
     this.fetchFn = options?.fetchFn ?? fetch;
     this.probeFlac = options?.probeFlac ?? true;
     this.enrichDetails = options?.enrichDetails ?? true;
+    this.prewarmTopStreams = options?.prewarmTopStreams ?? true;
   }
 
   async search(
     query: string,
     quality: Quality,
-    _atmos: string,
+    atmos: string,
   ): Promise<QobuzTrack[]> {
     const body = await this.request({
       types: "search",
       source: this.source,
       name: query,
-      count: "20",
+      count: "15",
       pages: "1",
     });
     if (!Array.isArray(body)) return [];
@@ -80,19 +85,38 @@ export class GdStudioProvider implements QobuzProvider {
       if (track) tracks.push(track);
     }
 
-    if (this.enrichDetails && this.source === "netease" && tracks.length > 0) {
-      const metaMap = await this.fetchNetEaseDetails(
-        tracks.map((t) => t.upstreamId),
-      );
-      for (const track of tracks) {
-        const meta = metaMap.get(track.upstreamId);
-        if (!meta) continue;
-        if (meta.durationSec && meta.durationSec > 0) {
-          track.duration = meta.durationSec;
+    if (tracks.length > 0) {
+      // Pre-warm top #1 track stream IN PARALLEL while NetEase detail hydration runs!
+      // Zero extra ms added to /search, and makes BitChord's immediate /stream call hit cache!
+      const topId = tracks[0].upstreamId;
+      const prewarmKey = `${topId}\u0000${quality}`;
+      const prewarmPromise =
+        this.prewarmTopStreams && !this.prewarmedStreams.get(prewarmKey)
+          ? this.getStream(topId, quality, atmos).catch(() => null)
+          : undefined;
+
+      if (this.enrichDetails && this.source === "netease") {
+        const metaMap = await this.fetchNetEaseDetails(
+          tracks.map((t) => t.upstreamId),
+        );
+        for (const track of tracks) {
+          const meta = metaMap.get(track.upstreamId);
+          if (!meta) continue;
+          if (meta.durationSec && meta.durationSec > 0) {
+            track.duration = meta.durationSec;
+          }
+          if (meta.artworkURL) {
+            track.artworkURL = meta.artworkURL;
+          }
         }
-        if (meta.artworkURL) {
-          track.artworkURL = meta.artworkURL;
-        }
+      }
+
+      // Never block /search waiting on prewarm — let it finish at most 15ms if already nearly done.
+      if (prewarmPromise) {
+        await Promise.race([
+          prewarmPromise,
+          new Promise((resolve) => setTimeout(resolve, 15)),
+        ]);
       }
     }
 
@@ -105,6 +129,10 @@ export class GdStudioProvider implements QobuzProvider {
     _atmos: string,
   ): Promise<QobuzStream | null> {
     if (!trackId.trim()) return null;
+    const cacheKey = `${trackId}\u0000${quality}`;
+    const cached = this.prewarmedStreams.get(cacheKey);
+    if (cached) return cached;
+
     const bitrates = bitrateLadder(quality);
     for (const br of bitrates) {
       let body: unknown;
@@ -127,7 +155,9 @@ export class GdStudioProvider implements QobuzProvider {
       if (!url) continue;
 
       const reportedBr = Number(body.br) || Number(br) || 0;
-      return await this.buildStream(url, reportedBr, quality);
+      const stream = await this.buildStream(trackId, url, reportedBr, quality);
+      this.prewarmedStreams.set(cacheKey, stream);
+      return stream;
     }
     return null;
   }
@@ -196,6 +226,7 @@ export class GdStudioProvider implements QobuzProvider {
   }
 
   private async buildStream(
+    trackId: string,
     url: string,
     reportedBr: number,
     requested: Quality,
@@ -203,9 +234,11 @@ export class GdStudioProvider implements QobuzProvider {
     const pathname = new URL(url).pathname.toLowerCase();
     const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
     if (isFlac) {
-      const probed = this.probeFlac
-        ? await probeFlacHeader(url, 700, this.fetchFn)
-        : null;
+      let probed: FlacStreamInfo | null | undefined = this.flacMetaCache.get(trackId);
+      if (!probed && this.probeFlac) {
+        probed = await probeFlacHeader(url, 250, this.fetchFn);
+        if (probed) this.flacMetaCache.set(trackId, probed);
+      }
       const bitDepth = probed?.bitDepth ?? (reportedBr > 1411 ? 24 : 16);
       const sampleRate =
         probed?.sampleRate ??

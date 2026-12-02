@@ -36,11 +36,11 @@ export class BlendedProvider implements QobuzProvider {
 
     let scTracks: QobuzTrack[] = [];
     if (primary.length > 0) {
-      // Give SoundCloud a tiny grace window to finish if it's already almost done,
-      // without ever holding up fast Hi-Res FLAC playback!
-      scTracks = await withSoftTimeout(scP, 650, []);
+      // Zero stall for studio Hi-Res tracks: merge SoundCloud only if it ALREADY
+      // finished in parallel (20ms window); never delay playback by 650ms!
+      scTracks = await withSoftTimeout(scP, 20, []);
     } else {
-      // Studio returned nothing (e.g. DJ mix / SoundCloud-only remix) -> wait for SoundCloud!
+      // Studio returned nothing (e.g. SoundCloud-only DJ mix) -> await SoundCloud!
       scTracks = await scP;
     }
 

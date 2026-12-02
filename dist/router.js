@@ -206,7 +206,10 @@ export function createApp(env = {}, overrides) {
             },
         });
     });
-    get(/^\/health$/, async () => jsonResponse(200, { ok: true }));
+    get(/^\/health$/, async () => jsonResponse(200, { ok: true }, {
+        "Cache-Control": "public, max-age=30, s-maxage=60",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+    }));
     get(/^\/art\/([a-z0-9_-]+)\/([^/]+)$/, async (_q, [source, rawPicId]) => {
         const picId = decodeURIComponent(rawPicId ?? "");
         const cacheKey = `${source}:${picId}`;
@@ -242,14 +245,17 @@ export function createApp(env = {}, overrides) {
     });
     function registerAddon(prefix, provider, manifest) {
         const searchCache = new TtlCache(config.cacheTtlMs);
-        const streamCache = new TtlCache(120_000);
+        const streamCache = new TtlCache(300_000);
         get(new RegExp(`^${prefix}/manifest\\.json$`), async () => jsonResponse(200, {
             ...manifest,
             resources: ["search", "stream"],
             allowDownloads: 1,
             checkValidLossless: 0,
             settings: MANIFEST_SETTINGS,
-        }, { "Cache-Control": "public, max-age=1800, s-maxage=3600" }));
+        }, {
+            "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400",
+            "Vercel-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        }));
         get(new RegExp(`^${prefix}/search$`), async (params, _p, origin) => {
             const queries = buildSearchQueries(params);
             if (queries.length === 0)
@@ -260,7 +266,8 @@ export function createApp(env = {}, overrides) {
             const cached = searchCache.get(key);
             if (cached) {
                 return jsonResponse(200, { tracks: cached }, {
-                    "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+                    "Cache-Control": "public, max-age=120, s-maxage=1800, stale-while-revalidate=86400",
+                    "Vercel-CDN-Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
                 });
             }
             try {
@@ -281,14 +288,16 @@ export function createApp(env = {}, overrides) {
                 }
                 searchCache.set(key, tracks);
                 return jsonResponse(200, { tracks }, {
-                    "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+                    "Cache-Control": "public, max-age=120, s-maxage=1800, stale-while-revalidate=86400",
+                    "Vercel-CDN-Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
                 });
             }
             catch (error) {
                 const stale = searchCache.getStale(key);
                 if (stale) {
                     return jsonResponse(200, { tracks: stale, stale: true }, {
-                        "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=120",
+                        "Cache-Control": "public, max-age=30, s-maxage=120, stale-while-revalidate=600",
+                        "Vercel-CDN-Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
                     });
                 }
                 throw error;
@@ -307,7 +316,8 @@ export function createApp(env = {}, overrides) {
             const cached = streamCache.get(cacheKey);
             if (cached) {
                 return jsonResponse(200, cached, {
-                    "Cache-Control": "public, max-age=90, s-maxage=120",
+                    "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=60",
+                    "Vercel-CDN-Cache-Control": "public, s-maxage=600, stale-while-revalidate=60",
                 });
             }
             const stream = await provider.getStream(upstreamId, quality, atmos);
@@ -328,7 +338,8 @@ export function createApp(env = {}, overrides) {
             }
             streamCache.set(cacheKey, result);
             return jsonResponse(200, result, {
-                "Cache-Control": "public, max-age=90, s-maxage=120",
+                "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=60",
+                "Vercel-CDN-Cache-Control": "public, s-maxage=600, stale-while-revalidate=60",
             });
         });
     }

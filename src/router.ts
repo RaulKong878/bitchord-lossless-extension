@@ -257,7 +257,16 @@ export function createApp(
     });
   });
 
-  get(/^\/health$/, async () => jsonResponse(200, { ok: true }));
+  get(/^\/health$/, async () =>
+    jsonResponse(
+      200,
+      { ok: true },
+      {
+        "Cache-Control": "public, max-age=30, s-maxage=60",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    ),
+  );
 
   get(/^\/art\/([a-z0-9_-]+)\/([^/]+)$/, async (_q, [source, rawPicId]) => {
     const picId = decodeURIComponent(rawPicId ?? "");
@@ -303,7 +312,7 @@ export function createApp(
     manifest: { id: string; name: string; version: string },
   ): void {
     const searchCache = new TtlCache<PublicTrack[]>(config.cacheTtlMs);
-    const streamCache = new TtlCache<QobuzStream>(120_000);
+    const streamCache = new TtlCache<QobuzStream>(300_000);
 
     get(new RegExp(`^${prefix}/manifest\\.json$`), async () =>
       jsonResponse(
@@ -315,7 +324,10 @@ export function createApp(
           checkValidLossless: 0,
           settings: MANIFEST_SETTINGS,
         },
-        { "Cache-Control": "public, max-age=1800, s-maxage=3600" },
+        {
+          "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400",
+          "Vercel-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
       ),
     );
 
@@ -332,7 +344,9 @@ export function createApp(
           { tracks: cached },
           {
             "Cache-Control":
-              "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+              "public, max-age=120, s-maxage=1800, stale-while-revalidate=86400",
+            "Vercel-CDN-Cache-Control":
+              "public, s-maxage=1800, stale-while-revalidate=86400",
           },
         );
       }
@@ -356,7 +370,9 @@ export function createApp(
           { tracks },
           {
             "Cache-Control":
-              "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+              "public, max-age=120, s-maxage=1800, stale-while-revalidate=86400",
+            "Vercel-CDN-Cache-Control":
+              "public, s-maxage=1800, stale-while-revalidate=86400",
           },
         );
       } catch (error) {
@@ -367,7 +383,9 @@ export function createApp(
             { tracks: stale, stale: true },
             {
               "Cache-Control":
-                "public, max-age=10, s-maxage=30, stale-while-revalidate=120",
+                "public, max-age=30, s-maxage=120, stale-while-revalidate=600",
+              "Vercel-CDN-Cache-Control":
+                "public, s-maxage=120, stale-while-revalidate=600",
             },
           );
         }
@@ -390,7 +408,8 @@ export function createApp(
         const cached = streamCache.get(cacheKey);
         if (cached) {
           return jsonResponse(200, cached, {
-            "Cache-Control": "public, max-age=90, s-maxage=120",
+            "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=60",
+            "Vercel-CDN-Cache-Control": "public, s-maxage=600, stale-while-revalidate=60",
           });
         }
 
@@ -410,7 +429,8 @@ export function createApp(
         }
         streamCache.set(cacheKey, result);
         return jsonResponse(200, result, {
-          "Cache-Control": "public, max-age=90, s-maxage=120",
+          "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=60",
+          "Vercel-CDN-Cache-Control": "public, s-maxage=600, stale-while-revalidate=60",
         });
       },
     );

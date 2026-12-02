@@ -73,7 +73,7 @@ export class TidalHifiProvider {
     }
     async activeHosts() {
         const configured = this.config.tidalBaseUrls ?? [];
-        const discovered = await this.loadDiscoveredHosts();
+        const discovered = this.loadDiscoveredHostsNonBlocking();
         const now = Date.now();
         const all = [...new Set([...configured, ...discovered])];
         return all.filter((host) => {
@@ -85,32 +85,32 @@ export class TidalHifiProvider {
             return true;
         });
     }
-    async loadDiscoveredHosts() {
+    loadDiscoveredHostsNonBlocking() {
         const listUrl = this.config.sourcesListUrl;
         if (!listUrl)
             return [];
         const now = Date.now();
-        if (this.discoveredAt > 0 && now - this.discoveredAt < SOURCES_TTL_MS) {
-            return this.discoveredHosts;
+        if (this.discoveredAt === 0 || now - this.discoveredAt >= SOURCES_TTL_MS) {
+            this.discoveredAt = now;
+            // Fire-and-forget refresh so cold searches NEVER wait 900ms on GitHub when 0 Tidal hosts are up.
+            void this.fetchJson(listUrl, 1500).then((payload) => {
+                if (!isRecord(payload) || !Array.isArray(payload.sources))
+                    return;
+                const found = [];
+                for (const entry of payload.sources) {
+                    if (!isRecord(entry) || entry.type !== "hifi-api")
+                        continue;
+                    if (typeof entry.base !== "string")
+                        continue;
+                    const clean = entry.base.trim().replace(/\/+$/, "");
+                    if (/^https:\/\//i.test(clean) && !found.includes(clean)) {
+                        found.push(clean);
+                    }
+                }
+                this.discoveredHosts = found;
+            });
         }
-        this.discoveredAt = now;
-        const payload = await this.fetchJson(listUrl, 900);
-        if (!isRecord(payload) || !Array.isArray(payload.sources)) {
-            return this.discoveredHosts;
-        }
-        const found = [];
-        for (const entry of payload.sources) {
-            if (!isRecord(entry) || entry.type !== "hifi-api")
-                continue;
-            if (typeof entry.base !== "string")
-                continue;
-            const clean = entry.base.trim().replace(/\/+$/, "");
-            if (/^https:\/\//i.test(clean) && !found.includes(clean)) {
-                found.push(clean);
-            }
-        }
-        this.discoveredHosts = found;
-        return found;
+        return this.discoveredHosts;
     }
     markDown(base) {
         this.downHosts.set(base, Date.now() + DOWN_TTL_MS);
