@@ -112,7 +112,11 @@ export class GdStudioProvider implements QobuzProvider {
         try {
           body = await response.json();
         } catch {
-          throw new UpstreamError(502, "GDStudio returned invalid JSON");
+          const ct = response.headers.get("content-type") ?? "unknown";
+          throw new UpstreamError(
+            502,
+            `GDStudio returned non-JSON (HTTP ${response.status}, ${ct})`,
+          );
         }
         if (!response.ok) {
           const retryable =
