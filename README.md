@@ -11,7 +11,7 @@
 ## What You Get (1:1 Out of the Box)
 
 - **Always Highest Quality First (`default: "max"`):** Automatically selects the highest resolution available on every track — from **24-bit / 192 kHz Hi-Res FLAC** down through **96 kHz / 48 kHz / 44.1 kHz**, **16-bit Lossless FLAC**, **320 kbps**, **192 kbps**, **128 kbps**, and **64–96 kbps**.
-- **Honest Original Format Reporting (No Fake Badges):** Never stamps fake `"Hi-Res Lossless"` or `"Dolby Atmos"` onto tracks that aren't. Reads the real first 42 bytes (`Range: bytes=0-41`, `fLaC STREAMINFO`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`44.1` / `48` / `96` / `192 kHz`), reserving `"Hi-Res FLAC"` strictly for true `≥24-bit / >48 kHz` masters and preserving real Dolby Atmos metadata only when genuinely present.
+- **Honest Original Format Reporting (No Fake Badges):** Never stamps fake `"Hi-Res Lossless"`, `"Lossless"`, or `"Dolby Atmos"` onto tracks that aren't. Reads the real first 42 bytes (`Range: bytes=0-41`, `fLaC STREAMINFO`) of `.flac` files to report exact bit depth (`16-bit` / `24-bit`) and sample rate (`44.1` / `48` / `96` / `192 kHz`), reports exact codec & bitrate on SoundCloud (`AAC 160kbps`, `AAC 96kbps`, `MP3 128kbps`, `OPUS 64kbps` — never Hi-Res/Lossless), and preserves real Dolby Atmos metadata only when genuinely present.
 - **Instant BitChord Android Auto-Upgrade & Max-Res Offline Downloads:**
   - Hydrates **exact track durations** so BitChord Android's strict `±2s` length check (`strictLength`) auto-upgrades songs automatically when you press Play.
   - Explicitly sets `"checkValidLossless": 0` (works on **any device** — USB/wired DACs, phone speakers, and standard SBC/AAC/aptX Bluetooth headphones).

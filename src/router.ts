@@ -28,7 +28,7 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 
 const manifests = {
   root: {
@@ -87,6 +87,19 @@ const manifests = {
     version: VERSION,
   },
 } as const;
+
+export const SOUNDCLOUD_MANIFEST_SETTINGS = [
+  {
+    key: "quality",
+    type: "select",
+    default: "max",
+    options: [
+      { label: "Best Available (Auto — AAC 160–256 / MP3 128)", value: "max" },
+      { label: "Standard (AAC 160 / MP3 128 kbps)", value: "high" },
+      { label: "Data Saver (AAC 96 / Opus 64 kbps)", value: "low" },
+    ],
+  },
+] as const;
 
 export const MANIFEST_SETTINGS = [
   {
@@ -315,6 +328,7 @@ export function createApp(
     prefix: string,
     provider: QobuzProvider,
     manifest: { id: string; name: string; version: string },
+    settings: readonly unknown[] = MANIFEST_SETTINGS,
   ): void {
     const searchCache = new TtlCache<PublicTrack[]>(config.cacheTtlMs);
     const streamCache = new TtlCache<QobuzStream>(300_000);
@@ -327,7 +341,7 @@ export function createApp(
           resources: ["search", "stream"],
           allowDownloads: 1,
           checkValidLossless: 0,
-          settings: MANIFEST_SETTINGS,
+          settings,
         },
         {
           "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400",
@@ -451,6 +465,7 @@ export function createApp(
     "/sc",
     createSourceProvider(config, "soundcloud", dashStore),
     manifests.soundcloud,
+    SOUNDCLOUD_MANIFEST_SETTINGS,
   );
   registerAddon(
     "/t",

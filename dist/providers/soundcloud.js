@@ -29,7 +29,7 @@ export class SoundCloudProvider {
             this.clientIdExpiresAt = Date.now() + 365 * 24 * 60 * 60 * 1000;
         }
     }
-    async search(query, _quality, _atmos) {
+    async search(query, quality, _atmos) {
         const cid = await this.ensureClientId();
         if (!cid)
             return [];
@@ -71,8 +71,11 @@ export class SoundCloudProvider {
                 ? raw.track_authorization
                 : undefined;
             this.trackCache.set(id, { id, trackAuthorization, transcodings });
-            const top = rankTranscodings(transcodings, "MAX")[0];
+            const top = rankTranscodings(transcodings, quality)[0];
             const topFmt = top ? formatOf(top) : "aac";
+            const topKbps = top ? bitrateOf(top) : 128;
+            // Report exact real codec + bitrate (e.g. "AAC 160kbps", "AAC 96kbps", "MP3 128kbps", "OPUS 64kbps")
+            // so BitChord never stamps fake Hi-Res, Lossless, Atmos, or High Quality onto low-bitrate streams.
             tracks.push({
                 upstreamId: id,
                 title,
@@ -81,7 +84,7 @@ export class SoundCloudProvider {
                 duration,
                 artworkURL,
                 format: topFmt,
-                audioQuality: top?.preset.includes("160") ? "HIGH" : "STANDARD",
+                audioQuality: `${topFmt.toUpperCase()} ${topKbps}kbps`,
             });
         }
         return tracks;
@@ -121,7 +124,7 @@ export class SoundCloudProvider {
                 url: resolvedUrl,
                 format: fmt,
                 codec: fmt === "opus" ? "opus" : fmt === "mp3" ? "mp3" : "aac",
-                container: isHls ? (fmt === "mp3" ? "mp3" : "mp4") : fmt === "mp3" ? "mp3" : "mp4",
+                container: fmt === "opus" ? "ogg" : fmt === "mp3" ? "mp3" : "mp4",
                 manifest: isHls ? "hls" : "none",
                 encrypted: false,
                 audioMode: "STEREO",

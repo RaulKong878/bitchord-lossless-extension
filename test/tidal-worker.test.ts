@@ -143,7 +143,7 @@ test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route mani
   const manifest = (await manifestRes.json()) as Record<string, unknown>;
   assert.equal(manifest.checkValidLossless, 0);
   assert.equal(manifest.allowDownloads, 1);
-  assert.equal(manifest.version, "1.5.0");
+  assert.equal(manifest.version, "1.5.1");
 
   const tidalManifest = await worker.fetch(
     new Request("https://addon.workers.dev/t/manifest.json"),

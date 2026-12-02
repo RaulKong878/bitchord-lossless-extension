@@ -10,7 +10,7 @@ const CORS_HEADERS = {
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 const manifests = {
     root: {
         id: "com.echomusic.lossless",
@@ -68,6 +68,18 @@ const manifests = {
         version: VERSION,
     },
 };
+export const SOUNDCLOUD_MANIFEST_SETTINGS = [
+    {
+        key: "quality",
+        type: "select",
+        default: "max",
+        options: [
+            { label: "Best Available (Auto — AAC 160–256 / MP3 128)", value: "max" },
+            { label: "Standard (AAC 160 / MP3 128 kbps)", value: "high" },
+            { label: "Data Saver (AAC 96 / Opus 64 kbps)", value: "low" },
+        ],
+    },
+];
 export const MANIFEST_SETTINGS = [
     {
         key: "quality",
@@ -248,7 +260,7 @@ export function createApp(env = {}, overrides) {
             },
         });
     });
-    function registerAddon(prefix, provider, manifest) {
+    function registerAddon(prefix, provider, manifest, settings = MANIFEST_SETTINGS) {
         const searchCache = new TtlCache(config.cacheTtlMs);
         const streamCache = new TtlCache(300_000);
         get(new RegExp(`^${prefix}/manifest\\.json$`), async () => jsonResponse(200, {
@@ -256,7 +268,7 @@ export function createApp(env = {}, overrides) {
             resources: ["search", "stream"],
             allowDownloads: 1,
             checkValidLossless: 0,
-            settings: MANIFEST_SETTINGS,
+            settings,
         }, {
             "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400",
             "Vercel-CDN-Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
@@ -350,7 +362,7 @@ export function createApp(env = {}, overrides) {
     }
     registerAddon("", createProvider(config, dashStore), manifests.root);
     registerAddon("/u", createSourceProvider(config, "upstream", dashStore), manifests.upstream);
-    registerAddon("/sc", createSourceProvider(config, "soundcloud", dashStore), manifests.soundcloud);
+    registerAddon("/sc", createSourceProvider(config, "soundcloud", dashStore), manifests.soundcloud, SOUNDCLOUD_MANIFEST_SETTINGS);
     registerAddon("/t", createSourceProvider(config, "tidal", dashStore), manifests.tidal);
     registerAddon("/g", createSourceProvider(config, "gdstudio", dashStore), manifests.gdstudio);
     registerAddon("/a", createSourceProvider(config, "qobuzdl", dashStore), manifests.qobuzdl);

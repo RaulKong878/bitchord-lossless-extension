@@ -511,7 +511,7 @@ footer {
 
     /* chip */
     var chip = document.createElement('span'); chip.className = 'q-chip';
-    chip.textContent = t.audioQuality || t.format || 'FLAC';
+    chip.textContent = t.audioQuality || (t.format ? t.format.toUpperCase() : 'AUTO');
 
     card.appendChild(nw); card.appendChild(img); card.appendChild(meta); card.appendChild(chip);
     return card;
@@ -545,7 +545,7 @@ footer {
     el('player-bar').classList.add('active');
     el('nowPlaying').textContent = t.title || 'Loading\u2026';
     el('nowArtist').textContent = t.artist || '';
-    el('nowQuality').textContent = selectedQuality.toUpperCase();
+    el('nowQuality').textContent = t.audioQuality || 'LOADING\u2026';
     var art = el('playerArt');
     if(t.artworkURL){ art.src = t.artworkURL; art.style.display = 'block'; }
     else { art.style.display = 'none'; }

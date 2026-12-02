@@ -277,16 +277,21 @@ test("SoundCloudProvider filters Go+ snips, keeps full DJ mixes, and resolves hi
   assert.equal(tracks[0].title, "Underground Techno Mix 2026");
   assert.equal(tracks[0].artist, "DJ Underground");
   assert.equal(tracks[0].duration, 3600);
-  assert.equal(
-    tracks[0].artworkURL,
-    "https://i1.sndcdn.com/artworks-abc-t500x500.jpg",
-  );
+  assert.equal(tracks[0].artworkURL, "https://i1.sndcdn.com/artworks-abc-t500x500.jpg");
+  assert.equal(tracks[0].format, "aac");
+  assert.equal(tracks[0].audioQuality, "AAC 160kbps");
+
+  const lowTracks = await sc.search("underground techno mix", "LOW", "auto");
+  assert.equal(lowTracks[0].audioQuality, "AAC 96kbps");
 
   const stream = await sc.getStream("540166911", "MAX", "auto");
   assert.ok(stream);
   assert.equal(stream.url, "https://cf-hls-media.sndcdn.com/mix-160k.m3u8");
   assert.equal(stream.manifest, "hls");
   assert.equal(stream.bitrate, 160000);
+  assert.equal(stream.quality, "SoundCloud · AAC 160 kbps (HLS)");
+  assert.equal(stream.bitDepth, undefined);
+  assert.equal(stream.sampleRate, undefined);
 });
 
 test("BlendedProvider puts Studio Hi-Res first and merges SoundCloud mixes", async () => {
@@ -328,8 +333,16 @@ test("parseQuality supports full quality ladder and /sc manifest exposes SoundCl
     env,
   );
   assert.equal(scManifest.status, 200);
-  const body = (await scManifest.json()) as Record<string, unknown>;
+  const body = (await scManifest.json()) as {
+    name: string;
+    checkValidLossless: number;
+    allowDownloads: number;
+    settings: Array<{ key: string; options: Array<{ label: string; value: string }> }>;
+  };
   assert.equal(body.name, "SoundCloud · Mixes & Tracks");
   assert.equal(body.checkValidLossless, 0);
   assert.equal(body.allowDownloads, 1);
+  // /sc must never advertise fake Hi-Res, Lossless, or Dolby Atmos options
+  const serializedSettings = JSON.stringify(body.settings);
+  assert.ok(!/hi-res|lossless|atmos|flac/i.test(serializedSettings));
 });
