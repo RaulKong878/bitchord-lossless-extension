@@ -1,4 +1,12 @@
-export type Quality = 'LOSSLESS' | 'HIGH' | 'LOW';
+export type Quality =
+  | "MAX"
+  | "ATMOS"
+  | "HIRES"
+  | "LOSSLESS"
+  | "HIGH"
+  | "MEDIUM"
+  | "LOW"
+  | "LOWEST";
 
 export interface QobuzTrack {
   upstreamId: string;
@@ -19,7 +27,7 @@ export interface QobuzStream {
   quality?: string;
   codec?: string;
   container?: string;
-  manifest?: 'none' | 'hls' | 'dash';
+  manifest?: "none" | "hls" | "dash";
   encrypted?: boolean;
   sampleRate?: number;
   bitDepth?: number;
@@ -29,9 +37,13 @@ export interface QobuzStream {
 
 export interface QobuzProvider {
   search(query: string, quality: Quality, atmos: string): Promise<QobuzTrack[]>;
-  getStream(trackId: string, quality: Quality, atmos: string): Promise<QobuzStream | null>;
+  getStream(
+    trackId: string,
+    quality: Quality,
+    atmos: string,
+  ): Promise<QobuzStream | null>;
 }
 
-export interface PublicTrack extends Omit<QobuzTrack, 'upstreamId'> {
+export interface PublicTrack extends Omit<QobuzTrack, "upstreamId"> {
   id: string;
 }

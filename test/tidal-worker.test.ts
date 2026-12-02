@@ -122,7 +122,7 @@ test("GdStudioProvider detects 24-bit Hi-Res FLAC when bitrate > 1411 kbps", asy
   assert.ok(stream);
   assert.equal(stream.format, "flac");
   assert.equal(stream.bitDepth, 24);
-  assert.equal(stream.quality, "Hi-Res FLAC (24-bit)");
+  assert.equal(stream.quality, "Hi-Res FLAC (24-bit / 48 kHz)");
 });
 
 test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route manifest", async () => {
@@ -140,7 +140,7 @@ test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route mani
   const manifest = (await manifestRes.json()) as Record<string, unknown>;
   assert.equal(manifest.checkValidLossless, 0);
   assert.equal(manifest.allowDownloads, 1);
-  assert.equal(manifest.version, "1.3.0");
+  assert.equal(manifest.version, "1.4.0");
 
   const tidalManifest = await worker.fetch(
     new Request("https://addon.workers.dev/t/manifest.json"),
@@ -148,7 +148,7 @@ test("Cloudflare Worker entrypoint serves manifest, health, and Tidal route mani
   );
   assert.equal(tidalManifest.status, 200);
   const tm = (await tidalManifest.json()) as Record<string, unknown>;
-  assert.equal(tm.name, "Tidal Hi-Res");
+  assert.equal(tm.name, "Tidal Hi-Res & Atmos");
 });
 
 test("pure-TS SHA-256 and HMAC-SHA256 match node:crypto bit-for-bit (Vercel Edge / Workers safe)", async () => {

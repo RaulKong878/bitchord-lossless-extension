@@ -71,11 +71,11 @@ export class QobuzDlProvider {
 function retryableStatus(status) { return status === 408 || status === 425 || status === 429 || status >= 500; }
 function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function qualityId(quality) {
-    // IDs verified from the Qobuz-DL route schema: 27, 7, 6, and 5.
-    // Lossless uses the app default; HIGH/LOW use its MP3 rendition because
-    // this public endpoint exposes no separate low-bitrate contract.
-    if (quality === 'LOSSLESS')
+    // IDs verified from the Qobuz-DL route schema: 27 (24-bit/192kHz), 7, 6 (16-bit/44.1kHz), and 5 (MP3 320).
+    if (quality === 'MAX' || quality === 'ATMOS' || quality === 'HIRES')
         return '27';
+    if (quality === 'LOSSLESS')
+        return '6';
     return '5';
 }
 function toTrack(raw) {

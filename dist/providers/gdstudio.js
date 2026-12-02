@@ -1,16 +1,24 @@
 import { UpstreamError } from "./http.js";
+import { probeFlacHeader } from "./flac-probe.js";
 const DEFAULT_BASE_URL = "https://music-api.gdstudio.xyz";
 const DEFAULT_SOURCE = "netease";
+const NETEASE_DETAIL_URL = "https://music.163.com/api/song/detail/";
 /**
  * GDStudio public music gateway adapter (NetEase Cloud Music by default).
- * Serves real FLAC (LOSSLESS), MP3 320 kbps (HIGH), and MP3 128 kbps (LOW)
- * without requiring an account, API key, or proof-of-work challenge.
+ * - Serves 24-bit Hi-Res FLAC, 16-bit Lossless FLAC, MP3 320, MP3 192, MP3 128.
+ * - Hydrates exact track durations & direct HTTPS artwork via a single batch
+ *   NetEase detail lookup so BitChord Android's strict length matcher (`±2s`)
+ *   auto-upgrades tracks instantly on Play and Download.
+ * - Probes exact FLAC STREAMINFO headers (`Range: bytes=0-41`, 350ms cap) to
+ *   report real hardware bit depth and sample rate (Hz).
  */
 export class GdStudioProvider {
     config;
     baseUrl;
     source;
     fetchFn;
+    probeFlac;
+    enrichDetails;
     constructor(config, options) {
         this.config = config;
         this.baseUrl = (options?.baseUrl ??
@@ -18,8 +26,12 @@ export class GdStudioProvider {
             DEFAULT_BASE_URL).replace(/\/+$/, "");
         this.source = (options?.source ??
             config.gdStudioSource ??
-            DEFAULT_SOURCE).trim().toLowerCase();
+            DEFAULT_SOURCE)
+            .trim()
+            .toLowerCase();
         this.fetchFn = options?.fetchFn ?? fetch;
+        this.probeFlac = options?.probeFlac ?? true;
+        this.enrichDetails = options?.enrichDetails ?? true;
     }
     async search(query, quality, _atmos) {
         const body = await this.request({
@@ -38,6 +50,20 @@ export class GdStudioProvider {
             const track = toTrack(item, this.source, quality);
             if (track)
                 tracks.push(track);
+        }
+        if (this.enrichDetails && this.source === "netease" && tracks.length > 0) {
+            const metaMap = await this.fetchNetEaseDetails(tracks.map((t) => t.upstreamId));
+            for (const track of tracks) {
+                const meta = metaMap.get(track.upstreamId);
+                if (!meta)
+                    continue;
+                if (meta.durationSec && meta.durationSec > 0) {
+                    track.duration = meta.durationSec;
+                }
+                if (meta.artworkURL) {
+                    track.artworkURL = meta.artworkURL;
+                }
+            }
         }
         return tracks;
     }
@@ -66,13 +92,120 @@ export class GdStudioProvider {
             const size = typeof body.size === "number" ? body.size : undefined;
             if (size === 0)
                 continue;
-            const url = normalizeAudioUrl(rawUrl);
+            const url = normalizeHttpsUrl(rawUrl);
             if (!url)
                 continue;
             const reportedBr = Number(body.br) || Number(br) || 0;
-            return buildStream(url, reportedBr, quality);
+            return await this.buildStream(url, reportedBr, quality);
         }
         return null;
+    }
+    async fetchNetEaseDetails(ids) {
+        const numericIds = ids.filter((id) => /^\d+$/.test(id)).slice(0, 20);
+        const result = new Map();
+        if (numericIds.length === 0)
+            return result;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1200);
+        try {
+            const url = `${NETEASE_DETAIL_URL}?ids=${encodeURIComponent(`[${numericIds.join(",")}]`)}`;
+            const response = await this.fetchFn(url, {
+                headers: {
+                    accept: "application/json",
+                    referer: "https://music.163.com/",
+                },
+                signal: controller.signal,
+            });
+            if (!response.ok)
+                return result;
+            const payload = (await response.json());
+            if (!isRecord(payload) || !Array.isArray(payload.songs))
+                return result;
+            for (const song of payload.songs) {
+                if (!isRecord(song))
+                    continue;
+                const id = typeof song.id === "number" || typeof song.id === "string"
+                    ? String(song.id)
+                    : "";
+                if (!id)
+                    continue;
+                const durMs = typeof song.duration === "number"
+                    ? song.duration
+                    : typeof song.dt === "number"
+                        ? song.dt
+                        : 0;
+                const durationSec = durMs > 0 ? Math.round(durMs / 1000) : undefined;
+                const album = isRecord(song.album)
+                    ? song.album
+                    : isRecord(song.al)
+                        ? song.al
+                        : undefined;
+                const rawPic = album && typeof album.picUrl === "string" ? album.picUrl.trim() : "";
+                const picHttps = rawPic ? normalizeHttpsUrl(rawPic) : null;
+                const artworkURL = picHttps
+                    ? picHttps.includes("?")
+                        ? picHttps
+                        : `${picHttps}?param=500y500`
+                    : undefined;
+                result.set(id, { durationSec, artworkURL });
+            }
+        }
+        catch {
+            // Non-fatal: search still returns tracks with proxy artwork if detail batch times out.
+        }
+        finally {
+            clearTimeout(timer);
+        }
+        return result;
+    }
+    async buildStream(url, reportedBr, requested) {
+        const pathname = new URL(url).pathname.toLowerCase();
+        const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
+        if (isFlac) {
+            const probed = this.probeFlac
+                ? await probeFlacHeader(url, 350, this.fetchFn)
+                : null;
+            const bitDepth = probed?.bitDepth ?? (reportedBr > 1411 ? 24 : 16);
+            const sampleRate = probed?.sampleRate ??
+                (reportedBr >= 2400 ? 96000 : reportedBr > 1411 ? 48000 : 44100);
+            const hiRes = bitDepth > 16 || sampleRate > 48000 || reportedBr > 1411;
+            const khz = formatKhz(sampleRate);
+            return {
+                url,
+                format: "flac",
+                codec: "flac",
+                container: "flac",
+                manifest: "none",
+                encrypted: false,
+                audioMode: "STEREO",
+                quality: hiRes
+                    ? `Hi-Res FLAC (${bitDepth}-bit / ${khz} kHz)`
+                    : `Lossless FLAC (${bitDepth}-bit / ${khz} kHz)`,
+                sampleRate,
+                bitDepth,
+                bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
+            };
+        }
+        const isM4a = pathname.endsWith(".m4a") || pathname.endsWith(".mp4");
+        const format = isM4a ? "aac" : "mp3";
+        const label = reportedBr > 0
+            ? `${format.toUpperCase()} ${reportedBr} kbps`
+            : requested === "LOW" || requested === "LOWEST"
+                ? "MP3 128 kbps"
+                : requested === "MEDIUM"
+                    ? "MP3 192 kbps"
+                    : "MP3 320 kbps";
+        return {
+            url,
+            format,
+            codec: format,
+            container: isM4a ? "mp4" : "mp3",
+            manifest: "none",
+            encrypted: false,
+            audioMode: "STEREO",
+            quality: label,
+            bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
+        };
     }
     async request(params) {
         const url = new URL("/api.php", `${this.baseUrl}/`);
@@ -83,7 +216,7 @@ export class GdStudioProvider {
         const maxAttempts = Math.max(this.config.upstreamRetries, 1);
         for (let attempt = 0; attempt <= maxAttempts; attempt += 1) {
             const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), Math.max(this.config.requestTimeoutMs, 8000));
+            const timeout = setTimeout(() => controller.abort(), Math.max(this.config.requestTimeoutMs, 6000));
             try {
                 const response = await this.fetchFn(url, {
                     headers: { accept: "application/json" },
@@ -124,15 +257,16 @@ export class GdStudioProvider {
             finally {
                 clearTimeout(timeout);
             }
-            await delay(150 * 2 ** attempt);
+            await delay(120 * 2 ** attempt);
         }
         throw lastError instanceof UpstreamError
             ? lastError
             : new UpstreamError(502, "GDStudio upstream request failed");
     }
 }
-export async function resolveGdStudioArtwork(baseUrl, source, picId, timeoutMs = 6000, fetchFn = fetch) {
-    if (!/^[a-z0-9_-]{1,24}$/i.test(source) || !/^[A-Za-z0-9_=-]{1,128}$/.test(picId)) {
+export async function resolveGdStudioArtwork(baseUrl, source, picId, timeoutMs = 5000, fetchFn = fetch) {
+    if (!/^[a-z0-9_-]{1,24}$/i.test(source) ||
+        !/^[A-Za-z0-9_=-]{1,128}$/.test(picId)) {
         return null;
     }
     const url = new URL("/api.php", `${baseUrl.replace(/\/+$/, "")}/`);
@@ -152,8 +286,7 @@ export async function resolveGdStudioArtwork(baseUrl, source, picId, timeoutMs =
         const body = (await response.json());
         if (!isRecord(body) || typeof body.url !== "string")
             return null;
-        const normalized = normalizeAudioUrl(body.url.trim());
-        return normalized;
+        return normalizeHttpsUrl(body.url.trim());
     }
     catch {
         return null;
@@ -163,13 +296,33 @@ export async function resolveGdStudioArtwork(baseUrl, source, picId, timeoutMs =
     }
 }
 function bitrateLadder(quality) {
-    if (quality === "LOSSLESS")
-        return ["999", "740", "320"];
-    if (quality === "HIGH")
-        return ["320", "192", "128"];
-    return ["128", "192"];
+    switch (quality) {
+        case "MAX":
+        case "ATMOS":
+        case "HIRES":
+        case "LOSSLESS":
+            return ["999", "740", "320", "192", "128"];
+        case "HIGH":
+            return ["320", "192", "128"];
+        case "MEDIUM":
+            return ["192", "128", "320"];
+        case "LOW":
+            return ["128", "64", "192"];
+        case "LOWEST":
+            return ["64", "128"];
+    }
 }
-function normalizeAudioUrl(raw) {
+function isLosslessTier(quality) {
+    return (quality === "MAX" ||
+        quality === "ATMOS" ||
+        quality === "HIRES" ||
+        quality === "LOSSLESS");
+}
+function formatKhz(sampleRate) {
+    const khz = sampleRate / 1000;
+    return Number.isInteger(khz) ? String(khz) : khz.toFixed(1);
+}
+function normalizeHttpsUrl(raw) {
     try {
         const parsed = new URL(raw);
         if (parsed.protocol === "http:") {
@@ -182,44 +335,6 @@ function normalizeAudioUrl(raw) {
     catch {
         return null;
     }
-}
-function buildStream(url, reportedBr, requested) {
-    const pathname = new URL(url).pathname.toLowerCase();
-    const isFlac = pathname.endsWith(".flac") || reportedBr >= 500;
-    if (isFlac) {
-        // 16-bit / 44.1 kHz stereo PCM caps at 1411.2 kbps; anything above 1411 kbps in FLAC is 24-bit Hi-Res.
-        const hiRes = reportedBr > 1411;
-        const sampleRate = reportedBr >= 2400 ? 96000 : hiRes ? 48000 : 44100;
-        return {
-            url,
-            format: "flac",
-            codec: "flac",
-            container: "flac",
-            manifest: "none",
-            encrypted: false,
-            quality: hiRes ? "Hi-Res FLAC (24-bit)" : "FLAC (16-bit)",
-            sampleRate,
-            bitDepth: hiRes ? 24 : 16,
-            bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
-        };
-    }
-    const isM4a = pathname.endsWith(".m4a") || pathname.endsWith(".mp4");
-    const format = isM4a ? "aac" : "mp3";
-    const label = reportedBr > 0
-        ? `${format.toUpperCase()} ${reportedBr} kbps`
-        : requested === "LOW"
-            ? "MP3 128 kbps"
-            : "MP3 320 kbps";
-    return {
-        url,
-        format,
-        codec: format,
-        container: isM4a ? "mp4" : "mp3",
-        manifest: "none",
-        encrypted: false,
-        quality: label,
-        bitrate: reportedBr > 0 ? reportedBr * 1000 : undefined,
-    };
 }
 function toTrack(raw, source, quality) {
     const id = raw.url_id ?? raw.id;
@@ -242,14 +357,17 @@ function toTrack(raw, source, quality) {
     const picId = typeof raw.pic_id === "string" || typeof raw.pic_id === "number"
         ? String(raw.pic_id).trim()
         : "";
+    const lossless = isLosslessTier(quality);
     return {
         upstreamId: String(id),
         title: title.trim(),
         artist: artist || undefined,
         album,
-        artworkURL: picId ? `art://${source}/${encodeURIComponent(picId)}` : undefined,
-        format: quality === "LOSSLESS" ? "flac" : "mp3",
-        audioQuality: quality,
+        artworkURL: picId
+            ? `art://${source}/${encodeURIComponent(picId)}`
+            : undefined,
+        format: lossless ? "flac" : "mp3",
+        audioQuality: lossless ? "HI_RES_LOSSLESS" : quality,
     };
 }
 function isRecord(value) {

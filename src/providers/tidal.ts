@@ -111,7 +111,7 @@ export class TidalHifiProvider implements QobuzProvider {
       return this.discoveredHosts;
     }
     this.discoveredAt = now;
-    const payload = await this.fetchJson(listUrl, 4000);
+    const payload = await this.fetchJson(listUrl, 900);
     if (!isRecord(payload) || !Array.isArray(payload.sources)) {
       return this.discoveredHosts;
     }
@@ -273,14 +273,31 @@ export class TidalHifiProvider implements QobuzProvider {
 }
 
 function tidalQualityLadder(quality: Quality, atmos = "auto"): string[] {
-  const preferAtmos = atmos.trim().toLowerCase() === "on" || atmos.trim().toLowerCase() === "true";
-  if (quality === "LOSSLESS") {
-    return preferAtmos
-      ? ["DOLBY_ATMOS", "HI_RES_LOSSLESS", "LOSSLESS", "HIGH"]
-      : ["HI_RES_LOSSLESS", "LOSSLESS", "HIGH"];
+  const normAtmos = atmos.trim().toLowerCase();
+  const preferAtmos =
+    quality === "ATMOS" ||
+    normAtmos === "on" ||
+    normAtmos === "true" ||
+    normAtmos === "auto";
+  const allowAtmos = normAtmos !== "off" && normAtmos !== "0" && normAtmos !== "false";
+
+  switch (quality) {
+    case "ATMOS":
+      return ["DOLBY_ATMOS", "HI_RES_LOSSLESS", "LOSSLESS", "HIGH", "LOW"];
+    case "MAX":
+    case "HIRES":
+      return allowAtmos && preferAtmos
+        ? ["HI_RES_LOSSLESS", "DOLBY_ATMOS", "LOSSLESS", "HIGH", "LOW"]
+        : ["HI_RES_LOSSLESS", "LOSSLESS", "HIGH", "LOW"];
+    case "LOSSLESS":
+      return ["LOSSLESS", "HI_RES_LOSSLESS", "HIGH", "LOW"];
+    case "HIGH":
+    case "MEDIUM":
+      return ["HIGH", "LOSSLESS", "LOW"];
+    case "LOW":
+    case "LOWEST":
+      return ["LOW", "HIGH"];
   }
-  if (quality === "HIGH") return ["HIGH", "LOSSLESS"];
-  return ["LOW", "HIGH"];
 }
 
 function toTidalTrack(item: RecordValue): QobuzTrack | null {

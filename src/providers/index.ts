@@ -11,7 +11,8 @@ import { RemoteAddonProvider } from "./remote-addon.js";
 import { InstableProvider } from "./instable.js";
 import { GdStudioProvider } from "./gdstudio.js";
 import { TidalHifiProvider } from "./tidal.js";
-import { PriorityProvider } from "./fallback.js";
+import { SoundCloudProvider } from "./soundcloud.js";
+import { BlendedProvider } from "./blended.js";
 
 export type IsolatedSource =
   | "qobuzdl"
@@ -21,7 +22,8 @@ export type IsolatedSource =
   | "eljohnzc"
   | "instable"
   | "gdstudio"
-  | "tidal";
+  | "tidal"
+  | "soundcloud";
 
 export function createProvider(
   config: Config,
@@ -30,22 +32,18 @@ export function createProvider(
   if (config.provider === "tidal")
     return new TidalHifiProvider(config, { dashStore });
   if (config.provider === "gdstudio") return new GdStudioProvider(config);
+  if (config.provider === "soundcloud") return new SoundCloudProvider(config);
   if (config.provider === "qobuzdl") return new QobuzDlProvider(config);
   if (config.provider === "multi") {
-    return new PriorityProvider([
-      {
-        name: "tidal",
-        provider: new TidalHifiProvider(config, { dashStore }),
-      },
-      { name: "gdstudio", provider: new GdStudioProvider(config) },
-      {
-        name: "legacy",
-        provider: new RacingProvider([
-          { name: "qobuzdl", provider: new QobuzDlProvider(config) },
-          { name: "monochrome", provider: new MonochromeProvider(config) },
-        ]),
-      },
-    ]);
+    return new BlendedProvider({
+      tidal: new TidalHifiProvider(config, { dashStore }),
+      studio: new GdStudioProvider(config),
+      soundcloud: new SoundCloudProvider(config),
+      legacy: new RacingProvider([
+        { name: "qobuzdl", provider: new QobuzDlProvider(config) },
+        { name: "monochrome", provider: new MonochromeProvider(config) },
+      ]),
+    });
   }
   if (config.provider === "http") return new HttpQobuzProvider(config);
   return new StubQobuzProvider();
@@ -59,6 +57,7 @@ export function createSourceProvider(
   if (source === "tidal")
     return new TidalHifiProvider(config, { dashStore });
   if (source === "gdstudio") return new GdStudioProvider(config);
+  if (source === "soundcloud") return new SoundCloudProvider(config);
   if (source === "qobuzdl")
     return new QobuzDlProvider({
       ...config,

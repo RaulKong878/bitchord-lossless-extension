@@ -75,9 +75,10 @@ Providers can be queried collectively or routed individually using path prefixes
 
 | Route Prefix | Provider | Target Quality |
 | :---: | :--- | :--- |
-| `/` *(root)* | Multi (Tidal Hi-Res → GDStudio NetEase Hi-Res/FLAC/MP3 → Legacy) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 128 |
-| `/t` | Tidal Hi-Res (`hifi-api`, BTS + DASH 24-bit/192 kHz) | Hi-Res FLAC / Lossless / AAC |
-| `/g` | GDStudio NetEase (isolated) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 128 |
+| `/` *(root)* | Blended Multi (Tidal Hi-Res/Atmos + NetEase 24-bit Hi-Res FLAC + SoundCloud Mixes) | 24-bit/192kHz Hi-Res FLAC → Atmos → 16-bit FLAC → 320/192/128/64 kbps |
+| `/sc` | SoundCloud · Mixes & Tracks (isolated) | AAC 160k / MP3 128k / Opus (full mixes & exclusives) |
+| `/t` | Tidal Hi-Res & Dolby Atmos (`hifi-api`, BTS + DASH) | 24-bit/192kHz Hi-Res FLAC / Dolby Atmos / Lossless |
+| `/g` | GDStudio NetEase (isolated, exact durations + FLAC header probe) | 24-bit Hi-Res FLAC / 16-bit FLAC / MP3 320 / 192 / 128 |
 | `/a` | Qobuz-DL | Lossless |
 | `/b` | LastBabe | Lossless |
 | `/c` | Monochrome | FLAC |

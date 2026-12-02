@@ -61,10 +61,9 @@ function retryableStatus(status: number): boolean { return status === 408 || sta
 function delay(ms: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 function qualityId(quality: Quality): string {
-  // IDs verified from the Qobuz-DL route schema: 27, 7, 6, and 5.
-  // Lossless uses the app default; HIGH/LOW use its MP3 rendition because
-  // this public endpoint exposes no separate low-bitrate contract.
-  if (quality === 'LOSSLESS') return '27';
+  // IDs verified from the Qobuz-DL route schema: 27 (24-bit/192kHz), 7, 6 (16-bit/44.1kHz), and 5 (MP3 320).
+  if (quality === 'MAX' || quality === 'ATMOS' || quality === 'HIRES') return '27';
+  if (quality === 'LOSSLESS') return '6';
   return '5';
 }
 

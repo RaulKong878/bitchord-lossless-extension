@@ -9,7 +9,7 @@ import {
 } from "./normalize.js";
 import { createProvider, createSourceProvider } from "./providers/index.js";
 import { resolveGdStudioArtwork } from "./providers/gdstudio.js";
-import type { QobuzProvider, Quality, PublicTrack } from "./types.js";
+import type { QobuzProvider, QobuzStream, Quality, PublicTrack } from "./types.js";
 
 type RouteHandler = (
   query: URLSearchParams,
@@ -28,70 +28,160 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
+const VERSION = "1.4.0";
+
 const manifests = {
   root: {
     id: "com.echomusic.lossless",
-    name: "BitChord Hi-Res & Lossless",
-    version: "1.3.0",
+    name: "BitChord Hi-Res Max & SoundCloud",
+    version: VERSION,
+  },
+  soundcloud: {
+    id: "com.EchoMusic.qobuz.soundcloud",
+    name: "SoundCloud · Mixes & Tracks",
+    version: VERSION,
   },
   tidal: {
     id: "com.EchoMusic.qobuz.tidal",
-    name: "Tidal Hi-Res",
-    version: "1.3.0",
+    name: "Tidal Hi-Res & Atmos",
+    version: VERSION,
   },
   gdstudio: {
     id: "com.EchoMusic.qobuz.gdstudio",
-    name: "GDStudio NetEase Hi-Res",
-    version: "1.3.0",
+    name: "Hi-Res FLAC (NetEase)",
+    version: VERSION,
   },
   qobuzdl: {
     id: "com.EchoMusic.qobuz.qobuzdl",
     name: "Qobuz-DL",
-    version: "1.3.0",
+    version: VERSION,
   },
   lastbabe: {
     id: "com.EchoMusic.qobuz.lastbabe",
     name: "LastBabe",
-    version: "1.3.0",
+    version: VERSION,
   },
   monochrome: {
     id: "com.EchoMusic.qobuz.monochrome",
     name: "Monochrome Lossless",
-    version: "1.3.0",
+    version: VERSION,
   },
   deezer: {
     id: "com.EchoMusic.qobuz.deezer",
     name: "Deezer Fallback",
-    version: "1.3.0",
+    version: VERSION,
   },
   eljohnzc: {
     id: "com.EchoMusic.qobuz.eljohnzc",
     name: "Eljohnzc Lossless",
-    version: "1.3.0",
+    version: VERSION,
   },
   instable: {
     id: "com.EchoMusic.qobuz.instable",
     name: "Instable Lossless",
-    version: "1.3.0",
+    version: VERSION,
   },
 } as const;
 
+export const MANIFEST_SETTINGS = [
+  {
+    key: "quality",
+    type: "select",
+    default: "max",
+    options: [
+      {
+        label: "Max Auto (Hi-Res 24-bit/192kHz → Lossless → Best)",
+        value: "max",
+      },
+      {
+        label: "Dolby Atmos + Hi-Res Max (Auto Fallback)",
+        value: "atmos",
+      },
+      {
+        label: "Hi-Res Lossless (24-bit / up to 192 kHz FLAC)",
+        value: "hires",
+      },
+      {
+        label: "Lossless CD (16-bit / 44.1 kHz FLAC)",
+        value: "lossless",
+      },
+      { label: "High (320 kbps MP3 / AAC)", value: "high" },
+      { label: "Medium (192 kbps MP3)", value: "medium" },
+      { label: "Low (128 kbps MP3)", value: "low" },
+      { label: "Minimum (64–96 kbps)", value: "lowest" },
+    ],
+  },
+  {
+    key: "atmos",
+    type: "select",
+    default: "auto",
+    options: [
+      { label: "Auto (Dolby Atmos → Hi-Res Stereo)", value: "auto" },
+      { label: "Prefer Dolby Atmos", value: "on" },
+      { label: "Stereo Only (Off)", value: "off" },
+    ],
+  },
+] as const;
+
 export function parseQuality(value?: string): Quality {
-  const normalized = (value ?? "LOSSLESS").trim().toUpperCase();
+  const normalized = (value ?? "MAX").trim().toUpperCase();
   if (
-    normalized === "LOSSLESS" ||
+    normalized === "MAX" ||
+    normalized === "BEST" ||
+    normalized === "AUTO" ||
+    normalized === "MASTER" ||
+    normalized === "ULTRA"
+  )
+    return "MAX";
+  if (
+    normalized === "ATMOS" ||
+    normalized === "DOLBY" ||
+    normalized === "DOLBY_ATMOS" ||
+    normalized === "SPATIAL"
+  )
+    return "ATMOS";
+  if (
+    normalized === "HIRES" ||
+    normalized === "HI_RES" ||
     normalized === "HI_RES_LOSSLESS" ||
     normalized === "HIRES_LOSSLESS" ||
+    normalized === "24BIT" ||
+    normalized === "192K" ||
+    normalized === "96K"
+  )
+    return "HIRES";
+  if (
+    normalized === "LOSSLESS" ||
     normalized === "FLAC" ||
-    normalized === "HIRES" ||
-    normalized === "MAX"
+    normalized === "CD" ||
+    normalized === "16BIT"
   )
     return "LOSSLESS";
-  if (normalized === "HIGH" || normalized === "320" || normalized === "MP3")
+  if (
+    normalized === "HIGH" ||
+    normalized === "320" ||
+    normalized === "MP3" ||
+    normalized === "AAC"
+  )
     return "HIGH";
-  if (normalized === "LOW" || normalized === "128")
-    return "LOW";
-  throw badRequest("quality must be LOSSLESS, HIGH, or LOW");
+  if (
+    normalized === "MEDIUM" ||
+    normalized === "MED" ||
+    normalized === "192" ||
+    normalized === "NORMAL" ||
+    normalized === "STANDARD"
+  )
+    return "MEDIUM";
+  if (normalized === "LOW" || normalized === "128") return "LOW";
+  if (
+    normalized === "LOWEST" ||
+    normalized === "MIN" ||
+    normalized === "64" ||
+    normalized === "96"
+  )
+    return "LOWEST";
+  // Tolerate unknown custom labels gracefully by falling back to MAX instead of 400.
+  return "MAX";
 }
 
 function jsonResponse(
@@ -213,6 +303,7 @@ export function createApp(
     manifest: { id: string; name: string; version: string },
   ): void {
     const searchCache = new TtlCache<PublicTrack[]>(config.cacheTtlMs);
+    const streamCache = new TtlCache<QobuzStream>(120_000);
 
     get(new RegExp(`^${prefix}/manifest\\.json$`), async () =>
       jsonResponse(
@@ -222,20 +313,9 @@ export function createApp(
           resources: ["search", "stream"],
           allowDownloads: 1,
           checkValidLossless: 0,
-          settings: [
-            {
-              key: "quality",
-              type: "select",
-              default: "lossless",
-              options: [
-                { label: "Hi-Res / Lossless (FLAC)", value: "lossless" },
-                { label: "High (MP3 320)", value: "high" },
-                { label: "Low (MP3 128)", value: "low" },
-              ],
-            },
-          ],
+          settings: MANIFEST_SETTINGS,
         },
-        { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+        { "Cache-Control": "public, max-age=1800, s-maxage=3600" },
       ),
     );
 
@@ -252,7 +332,7 @@ export function createApp(
           { tracks: cached },
           {
             "Cache-Control":
-              "public, max-age=30, s-maxage=300, stale-while-revalidate=600",
+              "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
           },
         );
       }
@@ -276,7 +356,7 @@ export function createApp(
           { tracks },
           {
             "Cache-Control":
-              "public, max-age=30, s-maxage=300, stale-while-revalidate=600",
+              "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
           },
         );
       } catch (error) {
@@ -305,6 +385,15 @@ export function createApp(
           throw notFound("track not found");
         const upstreamId = upstreamIdFromPublicId(id, config.idSecret);
         if (!upstreamId) throw notFound("track not available");
+
+        const cacheKey = `${upstreamId}\u0000${quality}\u0000${atmos}`;
+        const cached = streamCache.get(cacheKey);
+        if (cached) {
+          return jsonResponse(200, cached, {
+            "Cache-Control": "public, max-age=90, s-maxage=120",
+          });
+        }
+
         const stream = await provider.getStream(upstreamId, quality, atmos);
         if (!stream) throw notFound("track not available");
         const hydratedStream = stream.url.startsWith("dash://")
@@ -319,12 +408,20 @@ export function createApp(
         } catch {
           throw notFound("track has no playable rendition");
         }
-        return jsonResponse(200, result);
+        streamCache.set(cacheKey, result);
+        return jsonResponse(200, result, {
+          "Cache-Control": "public, max-age=90, s-maxage=120",
+        });
       },
     );
   }
 
   registerAddon("", createProvider(config, dashStore), manifests.root);
+  registerAddon(
+    "/sc",
+    createSourceProvider(config, "soundcloud", dashStore),
+    manifests.soundcloud,
+  );
   registerAddon(
     "/t",
     createSourceProvider(config, "tidal", dashStore),

@@ -1,7 +1,7 @@
 {
   "id": "com.echomusic.lossless",
-  "name": "BitChord Hi-Res & Lossless",
-  "version": "1.3.0",
+  "name": "BitChord Hi-Res Max & SoundCloud",
+  "version": "1.4.0",
   "resources": ["search", "stream"],
   "allowDownloads": 1,
   "checkValidLossless": 0,
@@ -9,11 +9,26 @@
     {
       "key": "quality",
       "type": "select",
-      "default": "lossless",
+      "default": "max",
       "options": [
-        { "label": "Hi-Res / Lossless (FLAC)", "value": "lossless" },
-        { "label": "High (MP3 320)", "value": "high" },
-        { "label": "Low (MP3 128)", "value": "low" }
+        { "label": "Max Auto (Hi-Res 24-bit/192kHz → Lossless → Best)", "value": "max" },
+        { "label": "Dolby Atmos + Hi-Res Max (Auto Fallback)", "value": "atmos" },
+        { "label": "Hi-Res Lossless (24-bit / up to 192 kHz FLAC)", "value": "hires" },
+        { "label": "Lossless CD (16-bit / 44.1 kHz FLAC)", "value": "lossless" },
+        { "label": "High (320 kbps MP3 / AAC)", "value": "high" },
+        { "label": "Medium (192 kbps MP3)", "value": "medium" },
+        { "label": "Low (128 kbps MP3)", "value": "low" },
+        { "label": "Minimum (64–96 kbps)", "value": "lowest" }
+      ]
+    },
+    {
+      "key": "atmos",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        { "label": "Auto (Dolby Atmos → Hi-Res Stereo)", "value": "auto" },
+        { "label": "Prefer Dolby Atmos", "value": "on" },
+        { "label": "Stereo Only (Off)", "value": "off" }
       ]
     }
   ]

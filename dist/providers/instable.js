@@ -98,7 +98,13 @@ function toTrack(raw) {
         audioQuality: typeof raw.maximum_bit_depth === 'number' ? 'LOSSLESS' : undefined,
     };
 }
-function qualityId(quality) { return quality === 'LOSSLESS' ? '27' : '5'; }
+function qualityId(quality) {
+    if (quality === 'MAX' || quality === 'ATMOS' || quality === 'HIRES')
+        return '27';
+    if (quality === 'LOSSLESS')
+        return '6';
+    return '5';
+}
 function mimeFormat(value) { return typeof value === 'string' ? value.split('/').pop() : undefined; }
 function isRecord(value) { return typeof value === 'object' && value !== null; }
 function retryable(status) { return status === 408 || status === 425 || status === 429 || status >= 500; }

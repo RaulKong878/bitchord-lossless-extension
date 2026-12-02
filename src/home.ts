@@ -335,7 +335,7 @@ footer {
   <!-- Hero -->
   <section class="hero">
     <h1>BitChord Audio,<br>for every device.</h1>
-    <p class="hero-sub">24-bit Hi-Res FLAC, 16-bit Lossless FLAC, MP3 320, and MP3 128 (Tidal Hi-Res + NetEase) — works on DACs, phone speakers, and standard Bluetooth (<code>checkValidLossless: 0</code>).</p>
+    <p class="hero-sub">Full Hi-Res Max (up to 24-bit/192kHz FLAC), Dolby Atmos, Lossless, MP3 320/192/128 &amp; SoundCloud mixes — 100% cloud, works on any device (<code>checkValidLossless: 0</code>).</p>
 
     <form id="searchForm" onsubmit="return doSearch();">
       <div class="search-bar">
@@ -344,17 +344,25 @@ footer {
             <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
           </svg>
         </span>
-        <input id="query" type="text" placeholder="Artists, songs, albums\u2026" autocomplete="off" spellcheck="false">
+        <input id="query" type="text" placeholder="Songs, artists, albums, SoundCloud mixes\u2026" autocomplete="off" spellcheck="false">
         <button class="search-fab" type="submit" aria-label="Search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <span class="fab-label">Search</span>
         </button>
       </div>
-      <div class="controls-row" role="group" aria-label="Quality and addon URL">
-        <button type="button" class="q-pill active" data-q="LOSSLESS">Lossless (FLAC)</button>
-        <button type="button" class="q-pill" data-q="HIGH">High (MP3 320)</button>
-        <button type="button" class="q-pill" data-q="LOW">Low (MP3 128)</button>
-        <button type="button" id="copyUrlBtn" class="copy-pill">Copy BitChord URL</button>
+      <div class="controls-row" role="group" aria-label="Quality tiers">
+        <button type="button" class="q-pill active" data-q="max">Max Hi-Res</button>
+        <button type="button" class="q-pill" data-q="atmos">Dolby Atmos</button>
+        <button type="button" class="q-pill" data-q="lossless">Lossless CD</button>
+        <button type="button" class="q-pill" data-q="high">320 kbps</button>
+        <button type="button" class="q-pill" data-q="medium">192 kbps</button>
+        <button type="button" class="q-pill" data-q="low">128 kbps</button>
+      </div>
+      <div class="controls-row" role="group" aria-label="Source and BitChord URL">
+        <button type="button" class="s-pill q-pill active" data-prefix="">All (Hi-Res + SoundCloud)</button>
+        <button type="button" class="s-pill q-pill" data-prefix="/sc">SoundCloud Only</button>
+        <button type="button" id="copyUrlBtn" class="copy-pill">Copy Main URL</button>
+        <button type="button" id="copyScBtn" class="copy-pill">Copy SoundCloud URL</button>
       </div>
     </form>
   </section>
@@ -412,32 +420,44 @@ footer {
 <script>
 (function(){
   var lastTracks = [];
-  var selectedQuality = 'LOSSLESS';
+  var selectedQuality = 'max';
+  var selectedPrefix = '';
 
   function el(id){ return document.getElementById(id); }
 
-  document.querySelectorAll('.q-pill').forEach(function(btn){
+  document.querySelectorAll('.q-pill[data-q]').forEach(function(btn){
     btn.addEventListener('click', function(){
-      document.querySelectorAll('.q-pill').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.q-pill[data-q]').forEach(function(b){ b.classList.remove('active'); });
       btn.classList.add('active');
-      selectedQuality = btn.getAttribute('data-q') || 'LOSSLESS';
+      selectedQuality = btn.getAttribute('data-q') || 'max';
     });
   });
 
-  var copyBtn = el('copyUrlBtn');
-  if(copyBtn){
-    copyBtn.addEventListener('click', function(){
-      var url = window.location.origin;
+  document.querySelectorAll('.s-pill[data-prefix]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.s-pill[data-prefix]').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      selectedPrefix = btn.getAttribute('data-prefix') || '';
+    });
+  });
+
+  function bindCopy(id, suffix, label){
+    var btn = el(id);
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      var url = window.location.origin + suffix;
       if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(url).then(function(){
-          copyBtn.textContent = 'Copied: ' + url;
-          setTimeout(function(){ copyBtn.textContent = 'Copy BitChord URL'; }, 2200);
+          btn.textContent = 'Copied!';
+          setTimeout(function(){ btn.textContent = label; }, 1800);
         }).catch(function(){ window.prompt('Copy BitChord Server URL:', url); });
       } else {
         window.prompt('Copy BitChord Server URL:', url);
       }
     });
   }
+  bindCopy('copyUrlBtn', '', 'Copy Main URL');
+  bindCopy('copyScBtn', '/sc', 'Copy SoundCloud URL');
 
   function xhr(url, done){
     var x = new XMLHttpRequest();
@@ -505,7 +525,7 @@ footer {
     setStatus('<div class="m3-spin"></div>');
     el('results').innerHTML = '';
 
-    xhr('/search?q=' + encodeURIComponent(q) + '&quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
+    xhr(selectedPrefix + '/search?q=' + encodeURIComponent(q) + '&quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
       setStatus('');
       if(err || !data){ setStatus('<span>Search unavailable \u2014 try again.</span>'); return; }
       lastTracks = data.tracks || [];
@@ -525,11 +545,11 @@ footer {
     el('player-bar').classList.add('active');
     el('nowPlaying').textContent = t.title || 'Loading\u2026';
     el('nowArtist').textContent = t.artist || '';
-    el('nowQuality').textContent = selectedQuality;
+    el('nowQuality').textContent = selectedQuality.toUpperCase();
     var art = el('playerArt');
     if(t.artworkURL){ art.src = t.artworkURL; art.style.display = 'block'; }
     else { art.style.display = 'none'; }
-    xhr('/stream/' + encodeURIComponent(t.id) + '?quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
+    xhr(selectedPrefix + '/stream/' + encodeURIComponent(t.id) + '?quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
       if(err || !data || !data.url){
         el('nowPlaying').textContent = 'Track unavailable';
         el('nowArtist').textContent = '';
