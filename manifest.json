@@ -1,18 +1,19 @@
 {
   "id": "com.echomusic.lossless",
-  "name": "Lossless",
-  "version": "1.0.0",
+  "name": "BitChord Lossless",
+  "version": "1.1.0",
   "resources": ["search", "stream"],
-  "allowDownloads": 0,
+  "allowDownloads": 1,
+  "checkValidLossless": 0,
   "settings": [
     {
       "key": "quality",
       "type": "select",
       "default": "lossless",
       "options": [
-        { "label": "Lossless", "value": "lossless" },
-        { "label": "High", "value": "high" },
-        { "label": "Low", "value": "low" }
+        { "label": "Lossless (FLAC)", "value": "lossless" },
+        { "label": "High (MP3 320)", "value": "high" },
+        { "label": "Low (MP3)", "value": "low" }
       ]
     }
   ]

@@ -38,36 +38,36 @@ const get = (pattern: RegExp, handler: Handler): void => {
 };
 
 const manifests = {
-  root: { id: "com.echomusic.lossless", name: "Lossless", version: "1.0.0" },
+  root: { id: "com.echomusic.lossless", name: "BitChord Lossless", version: "1.1.0" },
   qobuzdl: {
     id: "com.EchoMusic.qobuz.qobuzdl",
     name: "Qobuz-DL",
-    version: "1.0.0",
+    version: "1.1.0",
   },
   lastbabe: {
     id: "com.EchoMusic.qobuz.lastbabe",
     name: "LastBabe",
-    version: "1.0.0",
+    version: "1.1.0",
   },
   monochrome: {
     id: "com.EchoMusic.qobuz.monochrome",
     name: "Monochrome Lossless",
-    version: "1.0.0",
+    version: "1.1.0",
   },
   deezer: {
     id: "com.EchoMusic.qobuz.deezer",
     name: "Deezer Fallback",
-    version: "1.0.0",
+    version: "1.1.0",
   },
   eljohnzc: {
     id: "com.EchoMusic.qobuz.eljohnzc",
     name: "Eljohnzc Lossless",
-    version: "1.0.0",
+    version: "1.1.0",
   },
   instable: {
     id: "com.EchoMusic.qobuz.instable",
     name: "Instable Lossless",
-    version: "1.0.0",
+    version: "1.1.0",
   },
 } as const;
 
@@ -113,16 +113,17 @@ function registerAddon(
       {
         ...manifest,
         resources: ["search", "stream"],
-        allowDownloads: 0,
+        allowDownloads: 1,
+        checkValidLossless: 0,
         settings: [
           {
             key: "quality",
             type: "select",
             default: "lossless",
             options: [
-              { label: "Lossless", value: "lossless" },
-              { label: "High", value: "high" },
-              { label: "Low", value: "low" },
+              { label: "Lossless (FLAC)", value: "lossless" },
+              { label: "High (MP3 320)", value: "high" },
+              { label: "Low (MP3)", value: "low" },
             ],
           },
         ],
@@ -205,13 +206,18 @@ function registerAddon(
 }
 
 function parseQuality(value?: string): Quality {
-  const normalized = (value ?? "LOSSLESS").toUpperCase();
+  const normalized = (value ?? "LOSSLESS").trim().toUpperCase();
   if (
     normalized === "LOSSLESS" ||
-    normalized === "HIGH" ||
-    normalized === "LOW"
+    normalized === "FLAC" ||
+    normalized === "HIRES" ||
+    normalized === "MAX"
   )
-    return normalized;
+    return "LOSSLESS";
+  if (normalized === "HIGH" || normalized === "320" || normalized === "MP3")
+    return "HIGH";
+  if (normalized === "LOW" || normalized === "128")
+    return "LOW";
   throw badRequest("quality must be LOSSLESS, HIGH, or LOW");
 }
 

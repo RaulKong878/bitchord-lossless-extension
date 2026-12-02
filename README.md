@@ -3,20 +3,24 @@
 </p>
 
 <p align="center">
-  A self-hosted lossless audio addon for Echo Music, powered by multi-provider streaming.
+  A self-hosted lossless & universal audio addon for <strong>BitChord</strong> and <strong>Echo Music</strong>, configured to work on <strong>all devices</strong> (including Bluetooth SBC/AAC and phone speakers without native lossless output).
 </p>
 
 ## Overview
 
-Lossless Extension resolves lossless audio streams across multiple upstream providers in parallel, serving whichever responds first. It integrates directly into Echo Music to deliver FLAC and high-fidelity audio with automatic quality fallback.
+BitChord Lossless Extension resolves audio streams across multiple upstream providers in parallel, serving whichever responds first. Compared to standard lossless-only setups, this fork explicitly sets:
 
-> **Note:** This addon is community-maintained and relies on third-party upstream providers. As a result, streams may stop working at any time without notice, though active efforts will always be made to restore functionality.
+- `"checkValidLossless": 0` — allows playback in **BitChord** on **any device/output** (including devices without lossless output support such as phone speakers or standard SBC/AAC Bluetooth headphones).
+- `"allowDownloads": 1` — enables offline downloads directly in BitChord.
+- Quality tiers `lossless` (FLAC), `high` (MP3 320 kbps), and `low` (MP3) selectable right inside BitChord's addon settings.
+
+> **Note:** Based on [EchoMusicApp/lossless-extension](https://github.com/EchoMusicApp/lossless-extension). This addon relies on third-party upstream providers whose availability may vary over time.
 
 ## Quick Setup
 
 ### 1. Deploy to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/EchoMusicApp/lossless-extension&project-name=lossless-extension&repository-name=lossless-extension&env=QOBUZ_ID_SECRET&envDescription=A%20long%20random%20secret%20used%20to%20sign%20track%20IDs.%20Generate%20one%20with%20openssl%20rand%20-hex%2032&envLink=https://github.com/EchoMusicApp/lossless-extension%23configuration)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/RaulKong878/bitchord-lossless-extension&project-name=bitchord-lossless-extension&repository-name=bitchord-lossless-extension&env=QOBUZ_ID_SECRET&envDescription=A%20long%20random%20secret%20used%20to%20sign%20track%20IDs.%20Generate%20one%20with%20openssl%20rand%20-hex%2032&envLink=https://github.com/RaulKong878/bitchord-lossless-extension%23configuration)
 
 Configure the required environment variable during deployment:
 
@@ -28,14 +32,14 @@ All other provider settings include preconfigured defaults.
 
 ### 2. Copy Deployment URL
 
-From your Vercel project dashboard, copy the production deployment URL (e.g. `https://lossless-extension-xxxx.vercel.app`). Do not append `/search` or `/stream` paths.
+From your Vercel project dashboard, copy the production deployment URL (e.g. `https://bitchord-lossless-extension.vercel.app`). Do not append `/search` or `/stream` paths.
 
-### 3. Connect to Echo Music
+### 3. Connect to BitChord / Echo Music
 
-1. Open **Echo Music**.
+1. Open **BitChord** (or Echo Music).
 2. Go to **Settings → Sources → Add an Addon**.
-3. Set an addon name (e.g. `Lossless`) and paste your deployment URL into **Server URL**.
-4. Save and enable the addon.
+3. Set an addon name (e.g. `BitChord Lossless`) and paste your Vercel deployment URL into **Server URL**.
+4. Pick your preferred quality (`Lossless (FLAC)`, `High (MP3 320)`, or `Low (MP3)`), save, and enable the addon.
 
 ## Configuration
 

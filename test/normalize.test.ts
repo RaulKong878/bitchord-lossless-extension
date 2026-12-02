@@ -31,3 +31,11 @@ test('rejects encrypted or non-HTTPS streams', () => {
   assert.throws(() => streamResponse({ url: 'https://cdn.example/a.flac', encrypted: true }, 'LOSSLESS'));
   assert.throws(() => streamResponse({ url: 'http://cdn.example/a.flac' }, 'LOSSLESS'));
 });
+
+test('manifest declares checkValidLossless=0 and allowDownloads=1 for non-lossless BitChord devices', async () => {
+  const { readFileSync } = await import('node:fs');
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.checkValidLossless, 0);
+  assert.equal(manifest.allowDownloads, 1);
+  assert.deepEqual(manifest.resources, ['search', 'stream']);
+});
