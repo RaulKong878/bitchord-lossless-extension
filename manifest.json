@@ -1,7 +1,7 @@
 {
   "id": "com.echomusic.lossless",
   "name": "BitChord Hi-Res Max & Lossless",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "resources": ["search", "stream"],
   "allowDownloads": 1,
   "checkValidLossless": 0,
@@ -19,16 +19,6 @@
         { "label": "Medium (192 kbps MP3)", "value": "medium" },
         { "label": "Low (128 kbps MP3)", "value": "low" },
         { "label": "Minimum (64–96 kbps)", "value": "lowest" }
-      ]
-    },
-    {
-      "key": "atmos",
-      "type": "select",
-      "default": "auto",
-      "options": [
-        { "label": "Auto (Dolby Atmos → Hi-Res Stereo)", "value": "auto" },
-        { "label": "Prefer Dolby Atmos", "value": "on" },
-        { "label": "Stereo Only (Off)", "value": "off" }
       ]
     }
   ]

@@ -28,7 +28,7 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 
 const manifests = {
   root: {
@@ -109,16 +109,6 @@ export const MANIFEST_SETTINGS = [
       { label: "Medium (192 kbps MP3)", value: "medium" },
       { label: "Low (128 kbps MP3)", value: "low" },
       { label: "Minimum (64–96 kbps)", value: "lowest" },
-    ],
-  },
-  {
-    key: "atmos",
-    type: "select",
-    default: "auto",
-    options: [
-      { label: "Auto (Dolby Atmos → Hi-Res Stereo)", value: "auto" },
-      { label: "Prefer Dolby Atmos", value: "on" },
-      { label: "Stereo Only (Off)", value: "off" },
     ],
   },
 ] as const;
@@ -336,7 +326,9 @@ export function createApp(
       const queries = buildSearchQueries(params);
       if (queries.length === 0) throw badRequest("q is required");
       const quality = parseQuality(params.get("quality") ?? undefined);
-      const atmos = params.get("atmos") ?? "auto";
+      // Respect BitChord's own Settings -> Dolby Atmos toggle: BitChord sends ?atmos=auto ONLY
+      // when enabled on a Dolby-capable device and omits it when disabled. Default strictly to "off".
+      const atmos = params.get("atmos") ?? (quality === "ATMOS" ? "auto" : "off");
       const key = `${origin}\u0000${queries.join("\u0001")}\u0000${quality}\u0000${atmos}`;
       const cached = searchCache.get(key);
       if (cached) {
@@ -398,7 +390,7 @@ export function createApp(
       new RegExp(`^${prefix}/stream/([^/]+)$`),
       async (params, [rawId], origin) => {
         const quality = parseQuality(params.get("quality") ?? undefined);
-        const atmos = params.get("atmos") ?? "auto";
+        const atmos = params.get("atmos") ?? (quality === "ATMOS" ? "auto" : "off");
         const id = decodeURIComponent(rawId ?? "");
         if (!/^qobuz_[A-Za-z0-9_-]{10,160}$/.test(id))
           throw notFound("track not found");

@@ -512,7 +512,8 @@ footer {
     setStatus('<div class="m3-spin"></div>');
     el('results').innerHTML = '';
 
-    xhr('/search?q=' + encodeURIComponent(q) + '&quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
+    var atmosParam = selectedQuality === 'atmos' ? 'auto' : 'off';
+    xhr('/search?q=' + encodeURIComponent(q) + '&quality=' + encodeURIComponent(selectedQuality) + '&atmos=' + atmosParam, function(err, data){
       setStatus('');
       if(err || !data){ setStatus('<span>Search unavailable \u2014 try again.</span>'); return; }
       lastTracks = data.tracks || [];
@@ -536,7 +537,8 @@ footer {
     var art = el('playerArt');
     if(t.artworkURL){ art.src = t.artworkURL; art.style.display = 'block'; }
     else { art.style.display = 'none'; }
-    xhr('/stream/' + encodeURIComponent(t.id) + '?quality=' + encodeURIComponent(selectedQuality) + '&atmos=auto', function(err, data){
+    var atmosParam = selectedQuality === 'atmos' ? 'auto' : 'off';
+    xhr('/stream/' + encodeURIComponent(t.id) + '?quality=' + encodeURIComponent(selectedQuality) + '&atmos=' + atmosParam, function(err, data){
       if(err || !data || !data.url){
         el('nowPlaying').textContent = 'Track unavailable';
         el('nowArtist').textContent = '';

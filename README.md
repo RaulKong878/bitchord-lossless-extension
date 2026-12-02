@@ -19,7 +19,7 @@
   - Hydrates **exact track durations** so BitChord Android's strict `±2s` length check (`strictLength`) auto-upgrades songs automatically when you press Play.
   - Explicitly sets `"checkValidLossless": 0` (works on **any device** — USB/wired DACs, phone speakers, and standard SBC/AAC/aptX Bluetooth headphones).
   - Explicitly sets `"allowDownloads": 1` (downloads offline at maximum track quality).
-- **Dolby Atmos & Tidal Hi-Res Ready:** Declares native `atmos` (`auto` / `on` / `off`) support and integrates **Tidal `hifi-api`** (BTS + DASH 24-bit/192 kHz + Dolby Atmos `ec-3`/`ac-4` on `/` and `/t`) with zero cold-start delay.
+- **Dolby Atmos & Tidal Hi-Res Ready:** Respects BitChord's native **Dolby Atmos** setting (strict stereo when OFF; real official `ec-3`/`ac-4` Dolby Atmos only when ON and genuinely available on the track) and integrates **Tidal `hifi-api`** (BTS + DASH 24-bit/192 kHz + Dolby Atmos on `/` and `/t`) with zero cold-start delay.
 - **Edge-Cached Low Latency:** Runs directly on **Vercel Edge Runtime** (or **Cloudflare Workers**) with Edge CDN caching (`Vercel-CDN-Cache-Control`), parallel top-1 stream pre-warming, and **zero processes on your PC**.
 
 ---
@@ -79,7 +79,7 @@ BitChord automatically picks the first option (`max`) by default, or you can pic
 | `low` | **Low (128 kbps MP3)** | Low data usage |
 | `lowest` | **Minimum (64–96 kbps)** | Ultra-low data usage |
 
-An independent **`atmos`** setting (`auto` / `on` / `off`) is also exposed in `/manifest.json` per BitChord's addon specification.
+The server strictly honors BitChord's built-in **Dolby Atmos** toggle (`?atmos=auto` when enabled on a Dolby-capable device; strict stereo `atmos=off` whenever omitted or disabled) — never applying fake spatial effects or fake Atmos badges to stereo tracks.
 
 ---
 
